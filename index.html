@@ -16,7 +16,7 @@
    LAYOUT: barra superior roja; vistas apiladas; en partida, panel 360px + lienzo; todo en una columna bajo 900px. */
 :root{color-scheme:dark;--bg:#15171c;--panel:#1e2128;--panel2:#262a33;--line:#343945;--ink:#f1efe8;--mute:#a3a8b4;--red:#d63a3f;--red2:#a92b31;--acc:#2ec4b6;--acc2:#1f8f85;--warn:#ffb547;--paper:#fbfaf6;--ok:#58d68d}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip;min-height:100vh}
 h1,h2,h3,.disp{font-family:"Chakra Petch",system-ui,"Segoe UI",Roboto,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
 h1{font-size:clamp(34px,6vw,52px)}h2{font-size:clamp(24px,3.4vw,32px)}h3{font-size:19px}
@@ -29,7 +29,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .btn-red:active,.btn-acc:active{transform:translateY(3px);box-shadow:0 1px 0 var(--red2)}
 .btn-ghost{background:transparent;border:1px solid var(--line)}
 .btn-big{font-size:18px;padding:14px 22px;font-weight:700}
-input[type=text],select{background:#0f1115;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:16px;width:100%}
+input[type=text],input[type=number],input[type=url],textarea,select{background:#0f1115;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:16px;width:100%}
 label.f{display:grid;gap:6px;font-size:14px;color:var(--mute)}
 .top{background:var(--red);box-shadow:inset 0 -5px 0 var(--red2);padding:12px max(4vw,14px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .logo{display:flex;align-items:center;gap:10px;font-family:"Chakra Petch",system-ui,sans-serif;font-size:24px;font-weight:700;color:#fff;background:none;padding:0;min-height:0;letter-spacing:.5px}
@@ -94,6 +94,13 @@ main{max-width:1320px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,14px) 6
 .secret a{color:#0b6e66}
 .secret button{background:#1b1c20;color:#fff;min-height:38px;padding:6px 12px;font-size:14px}
 .acts{display:grid;gap:10px}
+.notes{display:grid;gap:8px;padding:16px}.notes form input{flex:1}.notes form button{flex:none}
+.nlist{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:300px;overflow:auto}
+.nlist button{width:100%;text-align:left;background:var(--panel2);font-weight:400;font-size:15px;min-height:40px;padding:8px 12px;display:flex;gap:10px;align-items:center}
+.nlist button::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc);flex:none}
+.nlist button:hover{background:#3a1d20;text-decoration:line-through}
+.nlist button .q{margin-left:auto;font-size:12px;color:var(--mute);text-decoration:none}
+.reroll{display:grid;gap:6px;border-top:1px dashed #cfc9b8;padding-top:10px;margin-top:2px}.reroll button{justify-self:start;background:#fff;color:#1b1c20;border:1px solid #1b1c20}.reroll .small{color:#6b6656}
 .banner{background:#2b2410;border:1px solid #6d5717;color:#ffe3a3;border-radius:12px;padding:10px 12px;font-size:14px}
 .banner.info{background:#132a28;border-color:#1f6b64;color:#bff1ea}
 .log{font-size:13px;color:var(--mute);display:grid;gap:3px;max-height:140px;overflow:auto}
@@ -123,6 +130,31 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 dialog h2{margin-bottom:12px}dialog ol,dialog ul{padding-left:20px}dialog li{margin:4px 0}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:#0f1115;border:1px solid var(--line);padding:12px 18px;border-radius:12px;opacity:0;transition:.25s;pointer-events:none;z-index:50;max-width:90vw}
 .toast.on{opacity:1;transform:translateX(-50%)}
+/* imágenes */
+.ph{margin:4px 0;border-radius:12px;background:#ece8dc;min-height:70px;display:grid;place-items:center;overflow:hidden}
+.ph img{display:block;width:100%;max-height:240px;object-fit:contain;background:#ece8dc}
+.ph figcaption{font-size:12px;padding:4px 8px;color:#6b6656;justify-self:stretch;background:#f4f1e8}
+.ph figcaption a{color:#0b6e66}
+.card .ph{background:#0f1115}.card .ph img{background:#0f1115}.card .ph figcaption{background:#16181d;color:var(--mute)}.card .ph figcaption a{color:var(--acc)}
+.ph.none{min-height:44px;color:#6b6656}
+/* personajes */
+.colhead{display:flex;gap:16px;align-items:end;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
+.colbar{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
+.clist{display:grid;gap:6px}
+.crow{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1.4fr) 56px minmax(0,.9fr) auto;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 10px 6px 6px}
+.crow.off{opacity:.55}
+.crow .cname{background:none;text-align:left;display:grid;gap:0;padding:6px 8px;min-height:44px}
+.crow .cname small{color:var(--mute);font-weight:400}
+.crow .cyr{font-variant-numeric:tabular-nums;color:var(--mute);text-align:right}
+.crow .ctag{font-size:12px;color:var(--mute)}.crow .ctag b{color:var(--warn);font-weight:500}.crow .ctag b.add{color:var(--acc)}
+.crow .cact{display:flex;gap:6px}.crow .cact button{min-height:38px;padding:6px 12px;font-size:14px}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:12px 0}legend{color:var(--mute);font-size:14px;padding:0 6px}
+label.chip{display:inline-flex;align-items:center;gap:6px;cursor:pointer}label.chip input{accent-color:var(--acc)}
+label.chip:has(input:checked){background:var(--acc);color:#06201d;border-color:var(--acc)}
+.filebtn{display:inline-flex;align-items:center;border-radius:12px;min-height:44px;padding:10px 16px;cursor:pointer;font-weight:500}
+textarea{resize:vertical;font-size:16px}
+@media(max-width:700px){.colbar,.fgrid{grid-template-columns:minmax(0,1fr)}.crow{grid-template-columns:minmax(0,1fr) auto}.crow .ccat,.crow .cyr,.crow .ctag{display:none}}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 @media(max-width:900px){.game,.lobby,.hero{grid-template-columns:minmax(0,1fr)}.game .board{order:2}.hero svg{max-width:420px;margin:0 auto}}
 @media(max-width:600px){.homeacts,.res{grid-template-columns:minmax(0,1fr)}.poolbar{margin:0 -16px -16px;padding:12px 16px}.tools input[type=range]{width:80px}}
@@ -136,6 +168,7 @@ dialog h2{margin-bottom:12px}dialog ol,dialog ul{padding-left:20px}dialog li{mar
   </button>
   <span class="sp"></span>
   <span class="pill" id="netpill" hidden><span class="dot" id="netdot"></span><span id="nettxt">Sin sala</span></span>
+  <button class="tb" id="nav-col">Personajes</button>
   <button class="tb" data-open="dlg-info">Cómo se juega</button>
   <button class="tb" data-open="dlg-set">Ajustes</button>
 </header>
@@ -224,7 +257,18 @@ dialog h2{margin-bottom:12px}dialog ol,dialog ul{padding-left:20px}dialog li{mar
 <!-- ============ PARTIDA ============ -->
 <section class="view" id="v-game">
   <div class="game">
-    <div class="side" id="g-side"></div>
+    <div class="side">
+      <div class="side" id="g-side"></div>
+      <div class="card notes">
+        <h3>Lo que sabes del personaje de tu rival</h3>
+        <form id="n-form" class="row" style="flex-wrap:nowrap;margin-top:10px">
+          <input type="text" id="n-in" maxlength="120" placeholder="Ej. Es de un videojuego · No es humano" aria-label="Agregar una pista" autocomplete="off">
+          <button class="btn-acc" type="submit">Agregar</button>
+        </form>
+        <ul id="n-list" class="nlist"></ul>
+        <div class="row" style="justify-content:space-between"><span class="small mute" id="n-hint">Escribe y pulsa Enter. Toca una pista para quitarla.</span><button type="button" class="btn-ghost" id="n-clear" style="min-height:36px;padding:6px 12px;font-size:13px">Borrar todo</button></div>
+      </div>
+    </div>
     <div class="board">
       <div class="tools" role="toolbar" aria-label="Herramientas de dibujo">
         <div class="seg" id="t-brush">
@@ -256,6 +300,29 @@ dialog h2{margin-bottom:12px}dialog ol,dialog ul{padding-left:20px}dialog li{mar
 
 <!-- ============ RESULTADOS ============ -->
 <section class="view" id="v-results"><div id="r-body"></div></section>
+
+<!-- ============ PERSONAJES ============ -->
+<section class="view" id="v-col">
+  <div class="colhead">
+    <div><h1>Personajes</h1><p class="mute" id="c-stats" style="margin:8px 0 0"></p></div>
+    <div class="row">
+      <button class="btn-red" id="c-add">Agregar personaje</button>
+      <button class="btn-ghost" id="c-export">Exportar cambios</button>
+      <label class="btn-ghost filebtn">Importar cambios<input type="file" id="c-import" accept="application/json,.json" hidden></label>
+      <button class="btn-ghost" id="c-back">Volver</button>
+    </div>
+  </div>
+  <div id="c-banner"></div>
+  <div class="card colbar">
+    <label class="f">Buscar<input type="text" id="c-q" placeholder="Nombre o franquicia"></label>
+    <label class="f">Categoría<select id="c-cat"></select></label>
+    <label class="f">Mostrar<select id="c-st"><option value="all">Todos</option><option value="on">Activos</option><option value="off">Quitados</option><option value="add">Agregados por ti</option></select></label>
+  </div>
+  <p class="small mute" id="c-count" style="margin:0 0 8px"></p>
+  <div class="clist" id="c-list"></div>
+  <div class="row" style="justify-content:center;margin-top:14px"><button id="c-more" class="btn-ghost">Mostrar más</button></div>
+  <p class="small mute" style="margin-top:20px">Los cambios se guardan en este navegador. Las partidas usan la colección de quien crea la sala. Para que un cambio sea permanente para todos, usa «Exportar cambios», pon el archivo en la carpeta <code>data/</code> como <code>personalizacion.json</code> y vuelve a empaquetar (ver LEEME).</p>
+</section>
 </main>
 
 <dialog id="dlg-info">
@@ -287,6 +354,31 @@ dialog h2{margin-bottom:12px}dialog ol,dialog ul{padding-left:20px}dialog li{mar
   <div class="row" style="justify-content:flex-end;margin-top:16px"><button data-close class="btn-acc" id="s-save">Guardar</button></div>
 </dialog>
 
+<dialog id="dlg-add">
+  <form id="a-form" novalidate>
+    <h2 id="a-title">Agregar personaje</h2>
+    <div class="fgrid">
+      <label class="f">Nombre del personaje *<input type="text" name="nombre" maxlength="60" required></label>
+      <label class="f">Serie, película, juego o franquicia de origen *<input type="text" name="franquicia" maxlength="80" list="dl-fr" required></label>
+      <label class="f">Saga o universo (para los filtros)<input type="text" name="saga" maxlength="80" list="dl-sagas" placeholder="Vacío = igual a la franquicia"></label>
+      <label class="f">Categoría *<select name="categoria" id="a-cat"></select></label>
+      <label class="f" id="a-newcat" hidden>Nombre de la nueva categoría *<input type="text" name="nuevacat" maxlength="60"></label>
+      <label class="f">Año de primera aparición *<input type="number" name="anio" min="1800" max="2035" inputmode="numeric" required></label>
+    </div>
+    <fieldset><legend>Tipo de contenido * (uno o más)</legend><div class="chips" id="a-types"></div></fieldset>
+    <label class="f">Descripción breve (pista o contexto)<textarea name="descripcion" maxlength="240" rows="2"></textarea></label>
+    <div class="fgrid" style="margin-top:12px">
+      <label class="f">URL de una imagen (opcional, https)<input type="url" name="imagen" placeholder="https://…"></label>
+      <label class="f">URL de wiki o lore (opcional, https)<input type="url" name="url_wiki" placeholder="https://…"></label>
+    </div>
+    <p class="small" id="a-err" style="color:#ff8a8e;min-height:1.2em"></p>
+    <div class="row" style="justify-content:flex-end"><button type="button" data-close>Cancelar</button><button class="btn-red" type="submit">Guardar personaje</button></div>
+  </form>
+  <datalist id="dl-fr"></datalist><datalist id="dl-sagas"></datalist>
+</dialog>
+
+<dialog id="dlg-char"><div id="ch-body"></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button data-close>Cerrar</button></div></dialog>
+
 <dialog id="dlg-confirm"><h2 id="c-title"></h2><p id="c-text" class="mute"></p>
   <div class="row" style="justify-content:flex-end"><button data-close>Cancelar</button><button class="btn-red" id="c-ok">Confirmar</button></div></dialog>
 
@@ -316,19 +408,61 @@ const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').s
 
 /* ================================================================ datos */
 const D = JSON.parse($('#gd-data').textContent);
-const CH = D.c.map((r, i) => ({ i, id: r[0], name: r[1], fr: D.fr[r[2]], saga: r[3], cat: r[4], year: r[5], types: r[6], era: r[5] < 1980 ? 0 : Math.min(5, Math.floor((r[5] - 1970) / 10)), x: r[7] || {}, key: norm(r[1] + ' ' + D.fr[r[2]]) }));
-const SAGA_N = D.sagas.map(() => 0); CH.forEach(c => SAGA_N[c.saga]++);
-const CAT_N = D.cats.map(() => 0); CH.forEach(c => CAT_N[c.cat]++);
+const eraOf = y => y < 1980 ? 0 : Math.min(5, Math.floor((y - 1970) / 10));
+const mk = (i, id, name, fr, saga, cat, year, types, x) => ({ i, id, name, fr, saga, cat, year, types, era: eraOf(year), x: x || {}, key: norm(name + ' ' + fr) });
+const BASE = D.c.map((r, i) => mk(i, r[0], r[1], D.fr[r[2]], r[3], r[4], r[5], r[6], r[7]));
+const BASE_IDX = new Map(BASE.map(c => [c.id, c.i]));
+const httpsOk = u => typeof u === 'string' && /^https:\/\/[^\s"'<>]+$/i.test(u) && u.length < 600;
+const slug = s => norm(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const typeMask = arr => (Array.isArray(arr) ? arr : []).reduce((m, t) => { const b = D.types.indexOf(t); return b < 0 ? m : m | (1 << b); }, 0);
+function extIdx(list, v) { let i = list.indexOf(v); if (i < 0) { list.push(v); i = list.length - 1; } return i; }
+function fromRecord(r, i, cats, sagas) { return mk(i, r.id, r.nombre, r.franquicia, extIdx(sagas, r.saga || r.franquicia), extIdx(cats, r.categoria), r.anio, typeMask(r.tipos), { descripcion: r.descripcion, imagen: r.imagen, url_wiki: r.url_wiki }); }
+/* Limpia un personaje agregado (viene del formulario, de un archivo importado o del otro jugador). */
+function cleanRec(r) {
+  if (!r || typeof r !== 'object') return null;
+  const str = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
+  const o = { id: str(r.id, 80) || 'u-' + slug(str(r.nombre, 40)), nombre: str(r.nombre, 60), franquicia: str(r.franquicia, 80), categoria: str(r.categoria, 60) || 'Personalizados',
+    anio: Math.min(2035, Math.max(1800, parseInt(r.anio, 10) || 2000)), tipos: (Array.isArray(r.tipos) ? r.tipos : []).filter(t => D.types.includes(t)) };
+  if (!o.nombre || !o.franquicia) return null;
+  if (!o.tipos.length) o.tipos = ['Serie animada'];
+  const sg = str(r.saga, 80); if (sg && sg !== o.franquicia) o.saga = sg;
+  const de = str(r.descripcion, 240); if (de) o.descripcion = de;
+  if (httpsOk(r.imagen)) o.imagen = r.imagen; if (httpsOk(r.url_wiki)) o.url_wiki = r.url_wiki;
+  return o;
+}
+/* Catálogo de la partida = base + colección del anfitrión (agregados y quitados). */
+let CH = BASE, CATS = D.cats, SAGAS = D.sagas, CAT_N = [], SAGA_N = [], REMOVED = new Set(), deckKey = '';
+function applyDeck(deck) {
+  const k = JSON.stringify(deck || null); if (k === deckKey) return; deckKey = k;
+  CATS = D.cats.slice(); SAGAS = D.sagas.slice(); CH = BASE.slice();
+  ((deck && deck.add) || []).forEach((r, n) => CH.push(fromRecord(r, BASE.length + n, CATS, SAGAS)));
+  REMOVED = new Set(((deck && deck.rm) || []).filter(Number.isInteger));
+  CAT_N = CATS.map(() => 0); SAGA_N = SAGAS.map(() => 0);
+  CH.forEach(c => { if (!REMOVED.has(c.i)) { CAT_N[c.cat]++; SAGA_N[c.saga]++; } });
+}
+applyDeck(null);
+/* Colección personal (en este navegador) */
+let col = Object.assign({ add: [], rm: [], img: {} }, store.get('col', {}));
+/* Si un agregado ya se empaquetó en la base, deja de contarse aquí para no duplicarlo. */
+col.add = (Array.isArray(col.add) ? col.add : []).filter(r => r && !BASE_IDX.has(r.id)); col.rm = (Array.isArray(col.rm) ? col.rm : []).filter(id => BASE_IDX.has(id)); if (!col.img || typeof col.img !== 'object') col.img = {};
+const myDeck = () => ({ add: col.add, rm: col.rm.map(id => BASE_IDX.get(id)).filter(n => n != null) });
+function localList() {
+  const rm = new Set(col.rm), cats = D.cats.slice(), sagas = D.sagas.slice();
+  const base = BASE.map(c => ({ ...c, catName: D.cats[c.cat], removed: rm.has(c.id) }));
+  const added = col.add.map((r, n) => { const c = fromRecord(r, -1 - n, cats, sagas); return { ...c, catName: cats[c.cat], added: true, rec: r }; });
+  return { list: base.concat(added), cats, sagas };
+}
 const typeNames = m => D.types.filter((_, b) => m & (1 << b));
 const emptyFilters = () => ({ c: [], t: [], e: [], s: [], x: [] });
 function poolOf(f) {
   const tm = f.t.reduce((m, b) => m | (1 << b), 0);
-  return CH.filter(c => (!f.c.length || f.c.includes(c.cat)) && (!tm || (c.types & tm)) && (!f.e.length || f.e.includes(c.era)) && (!f.s.length || f.s.includes(c.saga)) && !f.x.includes(c.i));
+  return CH.filter(c => (!f.c.length || f.c.includes(c.cat)) && (!tm || (c.types & tm)) && (!f.e.length || f.e.includes(c.era)) && (!f.s.length || f.s.includes(c.saga)) && !f.x.includes(c.i) && !REMOVED.has(c.i));
 }
 const fingerprint = pool => (hashStr(pool.map(c => c.i).join(','))() % 46656).toString(36).toUpperCase().padStart(3, '0');
 /* Asignación determinista: ambos navegadores calculan lo mismo a partir del código de sala,
    así el personaje nunca viaja por la red. */
 function assign(S) {
+  applyDeck(S.deck);
   let pool = poolOf(S.filters), used = new Set(S.used);
   let avail = pool.filter(c => !used.has(c.i));
   let recycled = false;
@@ -336,10 +470,25 @@ function assign(S) {
   if (avail.length < 2) return null;
   const r = rng(S.code + ':' + S.game + ':' + S.used.length);
   const a = Math.floor(r() * avail.length); let b = Math.floor(r() * (avail.length - 1)); if (b >= a) b++;
-  return { host: avail[a], guest: avail[b], recycled };
+  const out = { host: avail[a], guest: avail[b], recycled, discarded: [] };
+  /* Cambios de personaje: cada uno sale de otra franquicia distinta a las descartadas. */
+  const rr = S.rerolls || {};
+  for (const who of ['host', 'guest']) {
+    const disc = [];
+    for (let n = 1; n <= (rr[who] || 0); n++) {
+      disc.push(out[who]);
+      const rival = out[other(who)], bad = new Set(disc.map(c => c.saga));
+      let cand = avail.filter(c => c.i !== rival.i && !disc.includes(c) && !bad.has(c.saga));
+      if (!cand.length) cand = avail.filter(c => c.i !== rival.i && !disc.includes(c));
+      if (!cand.length) break;
+      out[who] = cand[Math.floor(rng(S.code + ':' + S.game + ':' + S.used.length + ':' + who + ':' + n)() * cand.length)];
+    }
+    out.discarded.push(...disc);
+  }
+  return out;
 }
-const imgUrl = c => c.x.url_imagenes || 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(c.name + ' ' + c.fr);
-const wikiUrl = c => c.x.url_wiki || 'https://www.google.com/search?q=' + encodeURIComponent(c.name + ' ' + c.fr + ' wiki');
+const imgUrl = c => (httpsOk(c.x.url_imagenes) && c.x.url_imagenes) || 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(c.name + ' ' + c.fr);
+const wikiUrl = c => (httpsOk(c.x.url_wiki) && c.x.url_wiki) || 'https://www.google.com/search?q=' + encodeURIComponent(c.name + ' ' + c.fr + ' wiki');
 
 /* ================================================================ estado */
 let me = store.get('me', { name: '', mode: 'auto' });
@@ -351,8 +500,9 @@ let offset = 0;         // reloj del anfitrión - reloj local
 const other = r => r === 'host' ? 'guest' : 'host';
 const hostNow = () => Date.now() + (role === 'guest' ? offset : 0);
 const freshTimer = () => ({ acc: 0, since: null });
+const MAX_REROLL = 3;
 function newState(code, name) {
-  return { v: 1, code, phase: 'lobby', game: 0, filters: emptyFilters(), tmode: 'turnos', used: [],
+  return { v: 1, code, phase: 'lobby', game: 0, deck: myDeck(), filters: emptyFilters(), tmode: 'turnos', used: [],
     players: { host: { name: name || 'Jugador 1' }, guest: { name: 'Jugador 2' } },
     turn: 'host', first: 'host', round: 1, turns: 0, startedAt: 0, endedAt: 0, paused: false, pausedAt: 0, pauseTotal: 0, resumeList: [],
     timers: { host: freshTimer(), guest: freshTimer() }, solved: { host: null, guest: null }, winner: null, ask: false, log: [], rev: 0 };
@@ -366,7 +516,8 @@ const pname = (S, r) => S.players[r].name || (r === 'host' ? 'Jugador 1' : 'Juga
 /* Reductor: aplica una acción al estado. Lo ejecuta solo el anfitrión (o ambos en modo sin conexión). */
 function reduce(S, a, by, now) {
   S = structuredClone(S);
-  const hostOnly = ['filters', 'tmode', 'start', 'next'];
+  applyDeck(S.deck);
+  const hostOnly = ['filters', 'tmode', 'start', 'next', 'deck'];
   if (by === 'guest' && hostOnly.includes(a.a) && net && net.kind !== 'offline') return null;
   switch (a.a) {
     case 'name': if (typeof a.name === 'string') S.players[by].name = a.name.slice(0, 20); break;
@@ -375,12 +526,20 @@ function reduce(S, a, by, now) {
       if (!f || !['c', 't', 'e', 's', 'x'].every(ok)) return null;
       S.filters = { c: f.c, t: f.t, e: f.e, s: f.s, x: f.x.slice(0, 100) }; break;
     }
+    case 'deck': {
+      const d = a.deck;
+      if (S.phase !== 'lobby' || !d || !Array.isArray(d.add) || !Array.isArray(d.rm) || d.add.length > 300) return null;
+      S.deck = { add: d.add.map(cleanRec).filter(Boolean), rm: d.rm.filter(Number.isInteger).slice(0, 3000) };
+      applyDeck(S.deck);
+      S.filters.x = S.filters.x.filter(i => i < CH.length); S.filters.s = S.filters.s.filter(i => i < SAGAS.length); S.filters.c = S.filters.c.filter(i => i < CATS.length);
+      break;
+    }
     case 'tmode': S.tmode = a.m === 'manual' ? 'manual' : 'turnos'; break;
     case 'start': {
       if (S.phase !== 'lobby' || poolOf(S.filters).length < 2) return null;
       S.phase = 'playing'; S.first = S.game % 2 ? 'guest' : 'host'; S.turn = S.first; S.round = 1; S.turns = 0;
       S.startedAt = now; S.endedAt = 0; S.paused = false; S.pauseTotal = 0; S.resumeList = [];
-      S.timers = { host: freshTimer(), guest: freshTimer() }; S.solved = { host: null, guest: null }; S.winner = null; S.ask = false; S.log = [];
+      S.timers = { host: freshTimer(), guest: freshTimer() }; S.solved = { host: null, guest: null }; S.winner = null; S.ask = false; S.log = []; S.rerolls = { host: 0, guest: 0 };
       if (S.tmode === 'turnos') tStart(S, S.turn, now);
       addLog(S, `Comienza la partida ${S.game + 1}. Empieza ${pname(S, S.turn)}.`); break;
     }
@@ -406,6 +565,15 @@ function reduce(S, a, by, now) {
       break;
     }
     case 'continue': S.ask = false; break;
+    case 'reroll': {
+      const w = a.who === 'guest' ? 'guest' : 'host';
+      if (S.phase !== 'playing' || (by !== w && !(net && net.kind === 'offline'))) return null;
+      S.rerolls = S.rerolls || { host: 0, guest: 0 };
+      if (S.solved[w] || S.solved[other(w)] || S.rerolls[w] >= MAX_REROLL) return null;
+      S.rerolls[w]++;
+      addLog(S, `${pname(S, w)} cambió su personaje: lo que sabías de él ya no aplica.`);
+      break;
+    }
     case 'end': if (S.phase !== 'playing') return null; return endGame(S, now);
     case 'pause':
       if (S.phase !== 'playing' || S.paused) return null;
@@ -435,7 +603,7 @@ function endGame(S, now) {
   ['host', 'guest'].forEach(r => tStop(S, r, now));
   if (S.paused) { S.pauseTotal += now - S.pausedAt; S.paused = false; }
   const as = assign(S);
-  if (as) { S.used = S.used.concat([as.host.i, as.guest.i]).slice(-120); S.lastPair = [as.host.i, as.guest.i]; }
+  if (as) { S.used = S.used.concat(as.discarded.map(c => c.i), [as.host.i, as.guest.i]).slice(-120); S.lastPair = [as.host.i, as.guest.i]; }
   S.phase = 'ended'; S.endedAt = now; S.ask = false; S.rev++;
   return S;
 }
@@ -451,8 +619,10 @@ function dispatch(a) {
     net.send({ t: 'act', a });
   }
 }
+let warnedSize = false;
 function commit(n) {
   S = n; store.set('st:' + S.code, S);
+  if (net && net.kind === 'room' && role === 'host' && !warnedSize && JSON.stringify(S).length > 3800) { warnedSize = true; toast('Tu colección personalizada es muy grande para la sala de Claude; tu rival podría no recibirla.'); }
   if (role === 'host' && net) net.send({ t: 'state', s: S, now: Date.now() });
   render();
 }
@@ -572,10 +742,10 @@ const peerReady = new Promise(res => { if (window.Peer || window.peerjs) return 
 function show(v) { document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v)); }
 function enter(code, r, name) {
   role = r; me.room = code; me.role = r; if (name) me.name = name; store.set('me', me);
-  try { sessionStorage.setItem('gd-tab', JSON.stringify({ code, r })); } catch {}
+  try { sessionStorage.setItem('gd-tab', JSON.stringify({ code, r, name: me.name })); } catch {}
   const saved = store.get('st:' + code, null);
   S = saved && saved.code === code ? saved : newState(code, r === 'host' ? me.name : '');
-  if (r === 'host') S.players.host.name = me.name || S.players.host.name;
+  if (r === 'host') { S.players.host.name = me.name || S.players.host.name; if (S.phase === 'lobby') S.deck = myDeck(); }
   if (r === 'guest') S.players.guest.name = me.name || S.players.guest.name;
   try { history.replaceState(null, '', '#sala-' + code); } catch { location.hash = 'sala-' + code; }
   connect(); render();
@@ -583,7 +753,7 @@ function enter(code, r, name) {
 function leave() {
   if (net) { try { net.close(); } catch {} net = null; }
   if (S && role === 'host') store.set('st:' + S.code, S);
-  S = null; role = null; link = false; me.room = null; store.set('me', me);
+  S = null; role = null; link = false; page = null; me.room = null; store.set('me', me);
   try { sessionStorage.removeItem('gd-tab'); } catch {}
   try { history.replaceState(null, '', location.pathname + location.search); } catch {}
   renderNet(); renderHome(); show('home');
@@ -600,7 +770,7 @@ function renderHome() {
   $('#h-name').value = me.name || '';
   const h = location.hash.match(/^#sala-([A-Z0-9]{5})$/i);
   if (h) $('#h-code').value = h[1].toUpperCase();
-  $('#h-stats').innerHTML = `<div><b>${CH.length.toLocaleString('es')}</b><span class="mute small">personajes</span></div><div><b>${D.cats.length}</b><span class="mute small">categorías</span></div><div><b>${D.sagas.length}</b><span class="mute small">franquicias</span></div>`;
+  $('#h-stats').innerHTML = `<div><b>${BASE.length.toLocaleString('es')}</b><span class="mute small">personajes</span></div><div><b>${CATS.length}</b><span class="mute small">categorías</span></div><div><b>${SAGAS.length}</b><span class="mute small">franquicias</span></div>`;
   const last = me.room && store.get('st:' + me.room, null);
   const rs = $('#h-resume');
   if (last && me.role) {
@@ -609,9 +779,12 @@ function renderHome() {
     $('#h-back').onclick = () => enter(last.code, me.role);
   } else rs.style.display = 'none';
 }
+let page = null;
 function render() {
   renderNet();
+  if (page === 'col') return;
   if (!S) return;
+  applyDeck(S.deck);
   if (S.phase === 'lobby') { show('lobby'); renderLobby(); }
   else if (S.phase === 'playing') { show('game'); renderGame(); }
   else { show('results'); renderResults(); }
@@ -632,13 +805,14 @@ function renderLobby() {
   else m.textContent = role === 'host' ? 'Esperando a que tu rival entre con el enlace o el código…' : 'Buscando la sala del anfitrión…';
   const ed = canEditFilters();
   $('#l-filters').classList.toggle('ro', !ed);
-  $('#l-fnote').textContent = ed ? (S.game ? `Partida ${S.game + 1}. Los personajes ya usados no se repiten.` : 'Limita de dónde salen los personajes.') : 'Solo el anfitrión cambia los filtros; aquí los ves en vivo.';
+  const dk = S.deck || { add: [], rm: [] }, dkTxt = dk.add.length || dk.rm.length ? ` Colección del anfitrión: ${dk.add.length} agregados, ${dk.rm.length} quitados.` : '';
+  $('#l-fnote').textContent = (ed ? (S.game ? `Partida ${S.game + 1}. Los personajes ya usados no se repiten.` : 'Limita de dónde salen los personajes.') : 'Solo el anfitrión cambia los filtros; aquí los ves en vivo.') + dkTxt;
   const f = S.filters;
   const chip = (grp, i, label, n, on) => `<button class="chip" data-f="${grp}" data-i="${i}" aria-pressed="${on}">${esc(label)}${n != null ? `<span class="n">${n}</span>` : ''}</button>`;
-  $('#f-cats').innerHTML = D.cats.map((c, i) => chip('c', i, c, CAT_N[i], f.c.includes(i))).join('');
+  $('#f-cats').innerHTML = CATS.map((c, i) => chip('c', i, c, CAT_N[i], f.c.includes(i))).join('');
   $('#f-types').innerHTML = D.types.map((t, i) => chip('t', i, t, null, f.t.includes(i))).join('');
   $('#f-eras').innerHTML = D.eras.map((t, i) => chip('e', i, t, null, f.e.includes(i))).join('');
-  $('#f-sagas-sel').innerHTML = f.s.map(i => `<button class="chip" aria-pressed="true" data-f="s" data-i="${i}" title="Quitar">${esc(D.sagas[i])} ×</button>`).join('');
+  $('#f-sagas-sel').innerHTML = f.s.map(i => `<button class="chip" aria-pressed="true" data-f="s" data-i="${i}" title="Quitar">${esc(SAGAS[i])} ×</button>`).join('');
   $('#f-x-sel').innerHTML = f.x.map(i => `<button class="chip x" data-f="x" data-i="${i}" title="Volver a incluir">${esc(CH[i].name)} ×</button>`).join('');
   sagaSearch(); xSearch();
   $('#f-tmode').value = S.tmode; $('#f-tmode').disabled = !ed;
@@ -655,7 +829,7 @@ function inviteLink() { if (window.claude) return ''; const u = location.href.sp
 function sagaSearch() {
   const q = norm($('#f-saga-q').value.trim()), box = $('#f-saga-res');
   if (!q) { box.innerHTML = ''; return; }
-  const hits = D.sagas.map((s, i) => ({ s, i })).filter(o => norm(o.s).includes(q) && !S.filters.s.includes(o.i)).slice(0, 30);
+  const hits = SAGAS.map((s, i) => ({ s, i })).filter(o => norm(o.s).includes(q) && !S.filters.s.includes(o.i)).slice(0, 30);
   box.innerHTML = hits.map(o => `<button data-f="s" data-i="${o.i}">${esc(o.s)}<small>${SAGA_N[o.i]}</small></button>`).join('') || '<span class="small mute">Sin resultados</span>';
 }
 function xSearch() {
@@ -665,8 +839,16 @@ function xSearch() {
   box.innerHTML = hits.map(c => `<button data-f="x" data-i="${c.i}">${esc(c.name)}<small>${esc(c.fr)}</small></button>`).join('') || '<span class="small mute">Sin resultados</span>';
 }
 
-let reveal = false;
+let reveal = false, seenRerolls = null;
+function rerollBtn() {
+  const used = (S.rerolls || {})[role] || 0, left = MAX_REROLL - used;
+  if (S.solved.host || S.solved.guest) return '';
+  return `<div class="reroll"><button data-act="reroll" data-who="${role}" ${left ? '' : 'disabled'}>Cambiar mi personaje</button><span class="small">${left ? `¿Tu rival no conoce esta serie o juego? Te quedan ${left} cambio${left === 1 ? '' : 's'}.` : 'Ya usaste tus 3 cambios en esta partida.'}</span></div>`;
+}
 function renderGame() {
+  const rr = S.rerolls || { host: 0, guest: 0 }, key = S.code + ':' + S.game;
+  if (seenRerolls && seenRerolls.key === key && (rr[other(role)] || 0) > seenRerolls.n) toast(`${pname(S, other(role))} cambió su personaje. Tus pistas anteriores ya no aplican; puedes borrarlas.`);
+  seenRerolls = { key, n: rr[other(role)] || 0 };
   const as = assign(S), mine = as && as[role], now = hostNow();
   const myTurn = S.turn === role, act = S.turn, resp = other(S.turn);
   const off = offline();
@@ -692,9 +874,9 @@ function renderGame() {
   }
   const ask = S.ask && S.winner ? `<div class="banner info">${esc(pname(S, S.winner))} adivinó primero. ¿Siguen hasta que ${esc(pname(S, other(S.winner)))} adivine?<div class="row" style="margin-top:8px"><button class="btn-acc" data-act="continue">Seguir jugando</button><button data-act="end">Terminar y ver resultados</button></div></div>` : '';
   const sec = mine ? `<div class="secret"><span class="lbl">TU PERSONAJE SECRETO · solo tú lo ves</span>
-      <div class="nm ${reveal ? '' : 'hid'}" aria-hidden="${!reveal}">${reveal ? esc(mine.name) : 'Personaje oculto'}</div>
-      <div class="small ${reveal ? '' : 'hid'}">${reveal ? `${esc(mine.fr)} · ${esc(D.cats[mine.cat])} · ${mine.year}${mine.x.descripcion ? '<br>' + esc(mine.x.descripcion) : ''}` : 'Franquicia oculta'}</div>
-      <div class="row">${reveal ? `<button data-act="hide">Ocultar</button><a href="${esc(imgUrl(mine))}" target="_blank" rel="noopener">Ver imágenes</a><a href="${esc(wikiUrl(mine))}" target="_blank" rel="noopener">Wiki y lore</a>` : `<button data-act="show">Ver mi personaje</button>`}</div></div>` : '<div class="banner">No hay suficientes personajes con estos filtros.</div>';
+      <div class="nm ${reveal ? '' : 'hid'}" aria-hidden="${!reveal}">${reveal ? esc(mine.name) : 'Personaje oculto'}</div>${reveal ? figHtml(mine) : ''}
+      <div class="small ${reveal ? '' : 'hid'}">${reveal ? `${esc(mine.fr)} · ${esc(CATS[mine.cat])} · ${mine.year}${mine.x.descripcion ? '<br>' + esc(mine.x.descripcion) : ''}` : 'Franquicia oculta'}</div>
+      <div class="row">${reveal ? `<button data-act="hide">Ocultar</button><a href="${esc(imgUrl(mine))}" target="_blank" rel="noopener">Ver imágenes</a><a href="${esc(wikiUrl(mine))}" target="_blank" rel="noopener">Wiki y lore</a>` : `<button data-act="show">Ver mi personaje</button>`}</div>${rerollBtn()}</div>` : '<div class="banner">No hay suficientes personajes con estos filtros.</div>';
   $('#g-side').innerHTML = `
     <div class="turnbox ${myTurn && !S.paused ? 'mine' : ''}">${headline}
       <div class="meta"><div><b>${S.round}</b><span>Ronda</span></div><div><b>${S.turns}</b><span>Turnos</span></div><div><b data-clock="total">${fmt(now - S.startedAt).slice(0, 5)}</b><span>Duración</span></div></div>
@@ -703,6 +885,8 @@ function renderGame() {
     <div class="players">${pcard(role)}${pcard(other(role))}</div>
     <div class="row">${S.paused ? '' : '<button class="btn-ghost" data-act="pause">Pausar</button>'}<button class="btn-ghost" data-act="end">Terminar partida</button></div>
     <details class="card" style="padding:12px 14px"><summary class="small mute">Registro de la partida</summary><div class="log">${S.log.map(l => `<div>${esc(l)}</div>`).join('')}</div></details>`;
+  hydrate($('#g-side'));
+  renderNotes();
 }
 function renderResults() {
   const as = assign({ ...S, used: S.used.slice(0, -2) }) || {};
@@ -711,10 +895,11 @@ function renderResults() {
   const card = r => {
     const c = pair[r], sv = S.solved[r], w = S.winner === r;
     return `<div class="card ${w ? 'win' : ''}"><span class="mute small">${esc(pname(S, r))}${r === role ? ' (tú)' : ''} tenía a</span>
-      <h2>${c ? esc(c.name) : '—'}</h2><span class="mute small">${c ? esc(c.fr) + ' · ' + c.year : ''}</span>
+      <h2>${c ? esc(c.name) : '—'}</h2>${c ? figHtml(c) : ''}<span class="mute small">${c ? esc(c.fr) + ' · ' + c.year : ''}</span>
       ${c ? `<div class="row small"><a href="${esc(imgUrl(c))}" target="_blank" rel="noopener">Ver imágenes</a><a href="${esc(wikiUrl(c))}" target="_blank" rel="noopener">Wiki y lore</a></div>` : ''}
       <dl class="kv"><dt>Resultado</dt><dd>${sv ? (w ? 'Adivinó primero' : 'Adivinó') : 'No adivinó'}</dd>
       <dt>Tiempo efectivo</dt><dd>${fmt(S.timers[r].acc)}</dd>
+      <dt>Cambios de personaje</dt><dd>${(S.rerolls || {})[r] || 0}</dd>
       <dt>Adivinó en el turno</dt><dd>${sv ? sv.turn : '—'}</dd></dl></div>`;
   };
   const head = S.winner ? `¡${esc(pname(S, S.winner))} adivinó primero!` : 'Partida terminada sin aciertos';
@@ -724,6 +909,7 @@ function renderResults() {
     <div class="card"><dl class="kv"><dt>Duración total</dt><dd>${fmt(dur)}</dd><dt>Tiempo en pausa</dt><dd>${fmt(S.pauseTotal)}</dd><dt>Turnos jugados</dt><dd>${S.turns}</dd><dt>Rondas</dt><dd>${S.round}</dd></dl></div>
     <div class="row" style="margin-top:18px">${canEditFilters() ? '<button class="btn-red btn-big" data-act="next">Nueva partida</button>' : '<span class="mute">Esperando a que el anfitrión inicie una nueva partida…</span>'}<button class="btn-ghost" id="r-leave">Salir de la sala</button></div>`;
   $('#r-leave').onclick = () => leave();
+  hydrate($('#r-body'));
 }
 /* relojes en vivo */
 function tick() {
@@ -739,12 +925,12 @@ function tick() {
 requestAnimationFrame(tick);
 
 /* ================================================================ eventos */
-const CONFIRM = { end: ['¿Terminar la partida?', 'Se revelarán ambos personajes.'] };
+const CONFIRM = { end: ['¿Terminar la partida?', 'Se revelarán ambos personajes.'], reroll: ['¿Cambiar tu personaje?', 'Recibirás otro de una franquicia distinta. Tu rival verá el aviso y conviene que empiece de cero con sus preguntas.'] };
 function ask(title, text, fn) { $('#c-title').textContent = title; $('#c-text').textContent = text; $('#c-ok').onclick = () => { $('#dlg-confirm').close(); fn(); }; $('#dlg-confirm').showModal(); }
 document.addEventListener('click', e => {
   const o = e.target.closest('[data-open]'); if (o) { if (o.dataset.open === 'dlg-set') { $('#s-name').value = me.name || ''; $('#s-mode').value = me.mode || 'auto'; } $('#' + o.dataset.open).showModal(); return; }
   const c = e.target.closest('[data-close]'); if (c) { c.closest('dialog').close(); return; }
-  const g = e.target.closest('[data-go]'); if (g) { if (S) ask('¿Salir al inicio?', 'Podrás volver a la sala desde la pantalla inicial.', leave); return; }
+  const g = e.target.closest('[data-go]'); if (g) { if (S) ask('¿Salir al inicio?', 'Podrás volver a la sala desde la pantalla inicial.', leave); else { page = null; renderHome(); show('home'); } return; }
   const f = e.target.closest('[data-f]');
   if (f && S && canEditFilters()) {
     const k = f.dataset.f, i = +f.dataset.i, nf = structuredClone(S.filters);
@@ -776,6 +962,201 @@ $('#s-save').onclick = () => {
   if (S) { dispatch({ a: 'name', name: me.name }); if (role === 'guest' && net) net.send({ t: 'hello', name: me.name }); if (changed) connect(); }
   renderHome(); toast('Ajustes guardados.');
 };
+
+/* ================================================================ imágenes */
+/* Google Imágenes no permite incrustar resultados, así que se toma la imagen del
+   artículo de Wikipedia (español y luego inglés). Se guarda en caché en el navegador. */
+const IMG = new Map(), PEND = new Map(), INFLIGHT = new Map();
+function imgKnown(c) {
+  const own = c.x.imagen || (col.img || {})[c.id];
+  if (httpsOk(own)) return { src: own };
+  if (IMG.has(c.id)) return IMG.get(c.id);
+  const s = store.get('img:' + c.id, null);
+  if (s) { IMG.set(c.id, s); return s; }
+  return undefined;
+}
+async function wikiSearch(lang, c) {
+  const u = `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=0&gsrlimit=6&prop=pageimages|info&inprop=url&piprop=thumbnail&pithumbsize=480&pilicense=any&gsrsearch=` + encodeURIComponent(c.name + ' ' + c.fr);
+  const r = await fetch(u); if (!r.ok) throw new Error('http');
+  const j = await r.json();
+  const pages = Object.values((j.query && j.query.pages) || {}).sort((a, b) => a.index - b.index).filter(p => p.thumbnail && httpsOk(p.thumbnail.source));
+  const toks = norm(c.name).split(/[^a-z0-9]+/).filter(t => t.length > 2);
+  const hit = pages.find(p => toks.some(t => norm(p.title).includes(t)));
+  const pick = hit || pages[0];
+  return pick ? { src: pick.thumbnail.source, title: pick.title, page: httpsOk(pick.fullurl) ? pick.fullurl : `https://${lang}.wikipedia.org/wiki/` + encodeURIComponent(pick.title), exact: !!hit } : null;
+}
+function findImage(c) {
+  const k = imgKnown(c); if (k !== undefined) return Promise.resolve(k);
+  if (INFLIGHT.has(c.id)) return INFLIGHT.get(c.id);
+  const p = (async () => {
+    try {
+      let a = await wikiSearch('es', c);
+      if (!a || !a.exact) { const b = await wikiSearch('en', c).catch(() => null); if (b && (b.exact || !a)) a = b; }
+      const v = a ? { src: a.src, title: a.title, page: a.page } : { src: null };
+      IMG.set(c.id, v); store.set('img:' + c.id, v); return v;
+    } catch { const v = { src: null, err: true }; IMG.set(c.id, v); return v; }
+    finally { INFLIGHT.delete(c.id); }
+  })();
+  INFLIGHT.set(c.id, p); return p;
+}
+function figHtml(c) {
+  const k = imgKnown(c);
+  if (k === undefined) { PEND.set(c.id, c); return `<figure class="ph" data-img="${esc(c.id)}"><span class="small" style="color:#8a8576">Buscando imagen…</span></figure>`; }
+  if (!k.src) return `<figure class="ph none"><span class="small">${k.err ? 'No se pudo cargar la imagen' : 'Sin imagen automática'} · <a href="${esc(imgUrl(c))}" target="_blank" rel="noopener">buscar en Google</a></span></figure>`;
+  return `<figure class="ph"><img src="${esc(k.src)}" alt="Imagen de ${esc(c.name)}" referrerpolicy="no-referrer" loading="lazy">${k.title ? `<figcaption>Imagen de <a href="${esc(k.page)}" target="_blank" rel="noopener">Wikipedia: ${esc(k.title)}</a></figcaption>` : ''}</figure>`;
+}
+function hydrate(root) {
+  if (!root) return;
+  root.querySelectorAll('figure[data-img]').forEach(f => {
+    const c = PEND.get(f.dataset.img); if (!c) return;
+    findImage(c).then(() => { if (f.isConnected) f.outerHTML = figHtml(c); });
+  });
+}
+
+/* ================================================================ personajes */
+let colLimit = 100, downloads = null;
+function openCol() { page = 'col'; colLimit = 100; renderCol(); show('col'); }
+function closeCol() { page = null; if (S) render(); else { renderHome(); show('home'); } }
+$('#nav-col').onclick = openCol;
+$('#c-back').onclick = closeCol;
+function saveCol() {
+  store.set('col', col);
+  if (S && S.phase === 'lobby' && (role === 'host' || offline())) dispatch({ a: 'deck', deck: myDeck() });
+  renderCol();
+}
+function renderCol() {
+  const { list, cats } = localList();
+  const sel = $('#c-cat'), cur = sel.value;
+  sel.innerHTML = '<option value="">Todas</option>' + cats.map(c => `<option>${esc(c)}</option>`).join('');
+  sel.value = cats.includes(cur) ? cur : '';
+  const q = norm($('#c-q').value.trim()), cat = sel.value, st = $('#c-st').value;
+  const rows = list.filter(c => (!q || c.key.includes(q)) && (!cat || c.catName === cat) && (st === 'all' || (st === 'on' && !c.removed) || (st === 'off' && c.removed) || (st === 'add' && c.added)));
+  $('#c-stats').textContent = `${BASE.length.toLocaleString('es')} en la base · ${col.add.length} agregados por ti · ${col.rm.length} quitados`;
+  $('#c-count').textContent = rows.length === list.length ? `${rows.length.toLocaleString('es')} personajes` : `${rows.length.toLocaleString('es')} de ${list.length.toLocaleString('es')} personajes`;
+  $('#c-banner').innerHTML = S && S.phase === 'playing' ? '<div class="banner" style="margin-bottom:12px">Hay una partida en curso. Pulsa «Volver» para regresar a ella.</div>' : '';
+  $('#c-list').innerHTML = rows.slice(0, colLimit).map(c => {
+    const id = esc(c.id);
+    const act = c.added ? `<button data-ced="${id}">Editar</button><button class="btn-ghost" data-cdel="${id}">Eliminar</button>`
+      : c.removed ? `<button class="btn-acc" data-crs="${id}">Restaurar</button>` : `<button class="btn-ghost" data-crm="${id}">Quitar</button>`;
+    const tag = c.added ? '<b class="add">Agregado</b>' : c.removed ? '<b>Quitado</b>' : esc(typeNames(c.types).join(', '));
+    return `<div class="crow ${c.removed ? 'off' : ''}"><button class="cname" data-cdet="${id}"><b>${esc(c.name)}</b><small>${esc(c.fr)}</small></button><span class="ccat small">${esc(c.catName)}</span><span class="cyr">${c.year}</span><span class="ctag">${tag}</span><span class="cact">${act}</span></div>`;
+  }).join('') || '<p class="mute">No hay personajes con esa búsqueda.</p>';
+  $('#c-more').hidden = rows.length <= colLimit;
+}
+$('#c-q').addEventListener('input', () => { colLimit = 100; renderCol(); });
+$('#c-cat').addEventListener('change', () => { colLimit = 100; renderCol(); });
+$('#c-st').addEventListener('change', () => { colLimit = 100; renderCol(); });
+$('#c-more').onclick = () => { colLimit += 200; renderCol(); };
+const findLocal = id => localList().list.find(c => c.id === id);
+$('#c-list').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.crm) { if (!col.rm.includes(d.crm)) col.rm.push(d.crm); saveCol(); toast('Personaje quitado. Ya no saldrá en tus partidas.'); }
+  else if (d.crs) { col.rm = col.rm.filter(x => x !== d.crs); saveCol(); toast('Personaje restaurado.'); }
+  else if (d.cdel) { const c = findLocal(d.cdel); ask('¿Eliminar personaje?', `Se borrará «${c ? c.name : ''}» de tu colección.`, () => { col.add = col.add.filter(r => r.id !== d.cdel); delete col.img[d.cdel]; saveCol(); }); }
+  else if (d.ced) openAdd(col.add.find(r => r.id === d.ced));
+  else if (d.cdet) openChar(findLocal(d.cdet));
+});
+function openChar(c) {
+  if (!c) return;
+  const own = (col.img || {})[c.id] || '';
+  $('#ch-body').innerHTML = `<span class="mute small">${esc(c.catName)} · ${c.year}${c.removed ? ' · quitado' : ''}${c.added ? ' · agregado por ti' : ''}</span>
+    <h2 style="margin:6px 0 4px">${esc(c.name)}</h2><p class="mute" style="margin:0 0 10px">${esc(c.fr)} · ${esc(typeNames(c.types).join(', '))}</p>
+    ${figHtml(c)}${c.x.descripcion ? `<p>${esc(c.x.descripcion)}</p>` : ''}
+    <div class="row" style="margin:10px 0"><a href="${esc(imgUrl(c))}" target="_blank" rel="noopener">Ver en Google Imágenes</a><a href="${esc(wikiUrl(c))}" target="_blank" rel="noopener">Wiki y lore</a></div>
+    ${c.added ? '' : `<label class="f">¿La imagen no es la correcta? Pega la URL de otra (https)<div class="row" style="flex-wrap:nowrap"><input type="url" id="ch-img" value="${esc(own)}" placeholder="https://…"><button id="ch-imgsave">Usar</button></div></label>`}`;
+  $('#dlg-char').showModal(); hydrate($('#ch-body'));
+  const sv = $('#ch-imgsave');
+  if (sv) sv.onclick = () => {
+    const u = $('#ch-img').value.trim();
+    if (u && !httpsOk(u)) { toast('La URL debe empezar con https://'); return; }
+    if (u) col.img[c.id] = u; else delete col.img[c.id];
+    store.set('col', col); openChar(findLocal(c.id)); toast(u ? 'Imagen guardada en este navegador.' : 'Se usará la imagen automática.');
+  };
+}
+/* ----- formulario de alta / edición */
+let editing = null;
+$('#a-types').innerHTML = D.types.map(t => `<label class="chip"><input type="checkbox" name="tipos" value="${esc(t)}">${esc(t)}</label>`).join('');
+function openAdd(rec) {
+  editing = rec || null;
+  const { list, cats, sagas } = localList(), fm = $('#a-form');
+  fm.reset(); $('#a-err').textContent = '';
+  $('#a-title').textContent = rec ? 'Editar personaje' : 'Agregar personaje';
+  $('#a-cat').innerHTML = '<option value="">Elige una categoría</option>' + cats.map(c => `<option>${esc(c)}</option>`).join('') + '<option value="__new">Nueva categoría…</option>';
+  $('#dl-fr').innerHTML = [...new Set(list.map(c => c.fr))].sort().map(f => `<option value="${esc(f)}">`).join('');
+  $('#dl-sagas').innerHTML = [...new Set(list.map(c => sagas[c.saga] || ''))].filter(Boolean).sort().map(f => `<option value="${esc(f)}">`).join('');
+  $('#a-newcat').hidden = true;
+  if (rec) {
+    ['nombre', 'franquicia', 'saga', 'anio', 'descripcion', 'imagen', 'url_wiki'].forEach(k => { fm.elements[k].value = rec[k] || ''; });
+    $('#a-cat').value = rec.categoria;
+    fm.querySelectorAll('[name=tipos]').forEach(x => x.checked = (rec.tipos || []).includes(x.value));
+  }
+  $('#dlg-add').showModal(); fm.elements.nombre.focus();
+}
+$('#c-add').onclick = () => openAdd(null);
+$('#a-cat').addEventListener('change', e => { $('#a-newcat').hidden = e.target.value !== '__new'; });
+$('#a-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const fm = e.target, v = k => fm.elements[k].value.trim(), err = m => { $('#a-err').textContent = m; };
+  const tipos = [...fm.querySelectorAll('[name=tipos]:checked')].map(x => x.value);
+  const categoria = $('#a-cat').value === '__new' ? v('nuevacat') : $('#a-cat').value;
+  const anio = parseInt(v('anio'), 10);
+  if (!v('nombre')) return err('Falta el nombre del personaje.');
+  if (!v('franquicia')) return err('Falta la franquicia de origen.');
+  if (!categoria) return err('Elige una categoría o escribe una nueva.');
+  if (!(anio >= 1800 && anio <= 2035)) return err('Escribe un año válido (por ejemplo 1997).');
+  if (!tipos.length) return err('Marca al menos un tipo de contenido.');
+  for (const k of ['imagen', 'url_wiki']) if (v(k) && !httpsOk(v(k))) return err('Las URL deben empezar con https://');
+  const key = norm(v('nombre') + ' ' + v('franquicia'));
+  const dup = localList().list.find(c => c.key === key && (!editing || c.id !== editing.id));
+  if (dup) return err(dup.removed ? 'Ese personaje ya existe pero está quitado; usa «Restaurar».' : 'Ese personaje ya está en la colección.');
+  const rec = cleanRec({ id: editing ? editing.id : 'u-' + slug(v('nombre')).slice(0, 30) + '-' + newCode().toLowerCase(), nombre: v('nombre'), franquicia: v('franquicia'), saga: v('saga'),
+    categoria, anio, tipos, descripcion: v('descripcion'), imagen: v('imagen'), url_wiki: v('url_wiki') });
+  if (editing) { col.add = col.add.map(r => r.id === editing.id ? rec : r); IMG.delete(rec.id); }
+  else col.add.push(rec);
+  $('#dlg-add').close(); saveCol(); toast(editing ? 'Personaje actualizado.' : `«${rec.nombre}» agregado.`);
+});
+/* ----- exportar / importar */
+async function saveFile(name, blob, okMsg) {
+  if (downloads) { try { await downloads.save({ filename: name, data: blob }); toast(okMsg); return; } catch { toast('No se pudo guardar el archivo aquí.'); return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast(okMsg);
+}
+$('#c-export').onclick = () => {
+  if (!col.add.length && !col.rm.length && !Object.keys(col.img).length) { toast('Aún no tienes cambios que exportar.'); return; }
+  const out = { version: 1, agregados: col.add, quitados: col.rm, imagenes: col.img };
+  saveFile('personalizacion.json', new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' }), 'Descargando personalizacion.json');
+};
+$('#c-import').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  let j; try { j = JSON.parse(await file.text()); } catch { toast('Ese archivo no es un JSON válido.'); return; }
+  const add = (Array.isArray(j.agregados) ? j.agregados : []).map(cleanRec).filter(Boolean);
+  const rm = (Array.isArray(j.quitados) ? j.quitados : []).filter(id => BASE_IDX.has(id));
+  const img = {}; Object.entries(j.imagenes && typeof j.imagenes === 'object' ? j.imagenes : {}).forEach(([k, u]) => { if (httpsOk(u)) img[k] = u; });
+  if (!add.length && !rm.length && !Object.keys(img).length) { toast('El archivo no tiene cambios reconocibles.'); return; }
+  ask('¿Reemplazar tu colección?', `Se cargarán ${add.length} agregados y ${rm.length} quitados, reemplazando tus cambios actuales.`, () => { col = { add, rm, img }; saveCol(); toast('Colección importada.'); });
+});
+
+/* ================================================================ notas */
+/* Notas privadas: solo en este navegador, una lista por partida. */
+const notesKey = () => S ? `notes:${S.code}:${S.game}:${role}` : null;
+function renderNotes() {
+  const k = notesKey(); if (!k) return;
+  const list = store.get(k, []);
+  $('#n-list').innerHTML = list.map((n, i) => `<li><button type="button" data-ni="${i}" title="Quitar esta pista">${esc(n)}<span class="q">quitar</span></button></li>`).join('');
+  $('#n-clear').hidden = !list.length;
+  $('#n-hint').textContent = list.length ? `${list.length} pista${list.length === 1 ? '' : 's'} · toca una para quitarla` : 'Escribe y pulsa Enter. Toca una pista para quitarla.';
+}
+$('#n-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = $('#n-in').value.trim(), k = notesKey(); if (!v || !k) return;
+  const list = store.get(k, []); list.push(v.slice(0, 120)); store.set(k, list.slice(-60));
+  $('#n-in').value = ''; renderNotes(); $('#n-list').scrollTop = 1e6;
+});
+$('#n-list').addEventListener('click', e => {
+  const b = e.target.closest('[data-ni]'); if (!b) return;
+  const k = notesKey(), list = store.get(k, []); list.splice(+b.dataset.ni, 1); store.set(k, list); renderNotes(); $('#n-in').focus();
+});
+$('#n-clear').onclick = () => ask('¿Borrar todas las pistas?', 'Se vaciará tu lista de esta partida.', () => { store.del(notesKey()); renderNotes(); });
 
 /* ================================================================ lienzo */
 const cv = $('#cv'), ctx = cv.getContext('2d', { willReadFrequently: true });
@@ -844,7 +1225,6 @@ cv.addEventListener('pointermove', e => { if (!drawing) return; const evs = e.ge
 const endDraw = () => { drawing = null; clearInterval(sprayT); };
 cv.addEventListener('pointerup', endDraw); cv.addEventListener('pointercancel', endDraw); cv.addEventListener('lostpointercapture', endDraw);
 const toBlob = () => new Promise(res => cv.toBlob(res, 'image/png'));
-let downloads = null;
 if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then(d => downloads = d).catch(() => {});
 $('#t-dl').onclick = async () => {
   const blob = await toBlob(), name = `geekdex-dibujo-${Date.now()}.png`;
@@ -870,8 +1250,8 @@ document.addEventListener('keydown', e => {
 renderHome();
 const hm = location.hash.match(/^#sala-([A-Z0-9]{5})$/i);
 let tab = null; try { tab = JSON.parse(sessionStorage.getItem('gd-tab') || 'null'); } catch {}
-if (hm && tab && tab.code === hm[1].toUpperCase()) enter(tab.code, tab.r);
-window.__gd = { get S() { return S; }, get role() { return role; }, get link() { return link; }, assign, poolOf, CH };
+if (hm && tab && tab.code === hm[1].toUpperCase()) enter(tab.code, tab.r, tab.name);
+window.__gd = { get S() { return S; }, get role() { return role; }, get link() { return link; }, assign, poolOf, get CH() { return CH; }, get col() { return col; }, IMG };
 }
 </script>
 </body>
