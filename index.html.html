@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GeekDex</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+<style>
+/* VOICE: un juego entre amigos, rápido y con carácter; frases cortas, sin solemnidad.
+   IDEA: una "dex" de bolsillo: carcasa roja, pantalla oscura, botones físicos.
+   PICTURE: la pantalla de juego es la consola: panel de turno + lienzo blanco como pantalla de dibujo.
+   COLOUR and TYPE: carcasa roja #d63a3f, grafito #15171c, acento turquesa #2ec4b6, papel #fbfaf6; Chakra Petch + Rubik.
+   LAYOUT: barra superior roja; vistas apiladas; en partida, panel 360px + lienzo; todo en una columna bajo 900px. */
+:root{color-scheme:dark;--bg:#15171c;--panel:#1e2128;--panel2:#262a33;--line:#343945;--ink:#f1efe8;--mute:#a3a8b4;--red:#d63a3f;--red2:#a92b31;--acc:#2ec4b6;--acc2:#1f8f85;--warn:#ffb547;--paper:#fbfaf6;--ok:#58d68d}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3,.disp{font-family:"Chakra Petch",system-ui,"Segoe UI",Roboto,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,6vw,52px)}h2{font-size:clamp(24px,3.4vw,32px)}h3{font-size:19px}
+a{color:var(--acc)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:10px 16px;background:var(--panel2);font-weight:500}
+button:hover{filter:brightness(1.12)}button:disabled{opacity:.45;cursor:not-allowed;filter:none}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn-red{background:var(--red);color:#fff;box-shadow:0 4px 0 var(--red2)}.btn-acc{background:var(--acc);color:#06201d;box-shadow:0 4px 0 var(--acc2)}
+.btn-red:active,.btn-acc:active{transform:translateY(3px);box-shadow:0 1px 0 var(--red2)}
+.btn-ghost{background:transparent;border:1px solid var(--line)}
+.btn-big{font-size:18px;padding:14px 22px;font-weight:700}
+input[type=text],select{background:#0f1115;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:16px;width:100%}
+label.f{display:grid;gap:6px;font-size:14px;color:var(--mute)}
+.top{background:var(--red);box-shadow:inset 0 -5px 0 var(--red2);padding:12px max(4vw,14px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-family:"Chakra Petch",system-ui,sans-serif;font-size:24px;font-weight:700;color:#fff;background:none;padding:0;min-height:0;letter-spacing:.5px}
+.top .sp{flex:1}
+.top button.tb{background:rgba(0,0,0,.22);color:#fff}
+.pill{display:inline-flex;align-items:center;gap:8px;background:rgba(0,0,0,.25);color:#fff;border-radius:999px;padding:6px 12px;font-size:14px}
+.dot{width:10px;height:10px;border-radius:50%;background:#777;flex:none}.dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}.dot.wait{background:var(--warn)}
+main{max-width:1320px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,14px) 60px}
+.view{display:none}.view.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,2.4vw,24px)}
+.mute{color:var(--mute)}.small{font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+/* home */
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:28px;align-items:center}
+.hero p.lead{font-size:18px;color:var(--mute);max-width:52ch;margin:14px 0 22px}
+.dexart{width:100%;height:auto;display:block}
+.homeacts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:6px}
+.homeacts .card{display:grid;gap:12px;align-content:start}
+.resume{margin-top:16px;display:none}
+.stats{display:flex;gap:22px;flex-wrap:wrap;margin-top:22px}
+.stats b{display:block;font-family:"Chakra Petch",system-ui,sans-serif;font-size:28px;color:var(--ink)}
+/* lobby */
+.lobby{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px;align-items:start}
+.code{font-family:"Chakra Petch",system-ui,sans-serif;font-size:clamp(40px,7vw,56px);letter-spacing:6px;color:var(--acc);line-height:1;margin:6px 0 12px;user-select:all}
+.plist{display:grid;gap:10px;margin:16px 0}
+.pl{display:flex;align-items:center;gap:10px;background:var(--panel2);border-radius:12px;padding:10px 12px}
+.pl .tag{margin-left:auto;font-size:13px;color:var(--mute)}
+.fgroup{border-top:1px solid var(--line);padding:16px 0}.fgroup:first-of-type{border-top:0;padding-top:4px}
+.fgroup h3{margin-bottom:10px;display:flex;gap:8px;align-items:baseline}.fgroup h3 small{font:400 13px Rubik,system-ui,sans-serif;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:38px;padding:7px 12px;border-radius:999px;background:#0f1115;border:1px solid var(--line);font-size:14px;font-weight:400}
+.chip[aria-pressed=true]{background:var(--acc);color:#06201d;border-color:var(--acc);font-weight:500}
+.chip .n{opacity:.7;margin-left:4px;font-size:12px}
+.chip.x{background:#3a1d20;border-color:#6b2a30}
+.results{max-height:220px;overflow:auto;display:grid;gap:4px;margin-top:8px}
+.results button{justify-content:flex-start;text-align:left;min-height:38px;background:#0f1115;font-weight:400;font-size:14px;display:flex;gap:8px}
+.results button small{color:var(--mute);margin-left:auto}
+.poolbar{position:sticky;bottom:0;margin:0 -24px -24px;padding:14px 24px;background:var(--panel2);border-top:1px solid var(--line);border-radius:0 0 18px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.poolbar b{font-family:"Chakra Petch",system-ui,sans-serif;font-size:22px}
+.ro .chip,.ro .results button,.ro input,.ro select{pointer-events:none;opacity:.75}
+/* game */
+.game{display:grid;grid-template-columns:minmax(0,370px) minmax(0,1fr);gap:20px;align-items:start}
+.side{display:grid;gap:14px}
+.turnbox{background:var(--panel);border-radius:18px;border:2px solid var(--line);padding:16px;display:grid;gap:12px}
+.turnbox.mine{border-color:var(--acc);box-shadow:0 0 0 4px rgba(46,196,182,.15)}
+.turnbox .k{font-size:13px;color:var(--mute)}
+.turnbox .big{font-family:"Chakra Petch",system-ui,sans-serif;font-size:26px;line-height:1.1}
+.meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.meta div{background:var(--panel2);border-radius:10px;padding:8px 10px}.meta b{display:block;font-family:"Chakra Petch",system-ui,sans-serif;font-size:20px}
+.meta span{font-size:12px;color:var(--mute)}
+.players{display:grid;gap:10px}
+.pc{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:8px}
+.pc.active{border-color:var(--acc)}
+.pc .top2{display:flex;align-items:center;gap:8px}.pc .top2 .st{margin-left:auto;font-size:13px;color:var(--mute)}
+.clock{font-family:"Chakra Petch",system-ui,sans-serif;font-size:30px;font-variant-numeric:tabular-nums;letter-spacing:1px;white-space:nowrap}
+.clock.run{color:var(--acc)}
+.tctl{display:flex;gap:6px}.tctl button{min-height:36px;padding:6px 10px;font-size:13px}
+.secret{background:var(--paper);color:#1b1c20;border-radius:16px;padding:14px 16px;display:grid;gap:8px;position:relative;box-shadow:0 6px 0 #c9c4b5}
+.secret .lbl{font-size:12px;color:#6b6656;font-weight:500}
+.secret .nm{font-family:"Chakra Petch",system-ui,sans-serif;font-size:26px;line-height:1.05}
+.secret .hid{filter:blur(9px);user-select:none}
+.secret a{color:#0b6e66}
+.secret button{background:#1b1c20;color:#fff;min-height:38px;padding:6px 12px;font-size:14px}
+.acts{display:grid;gap:10px}
+.banner{background:#2b2410;border:1px solid #6d5717;color:#ffe3a3;border-radius:12px;padding:10px 12px;font-size:14px}
+.banner.info{background:#132a28;border-color:#1f6b64;color:#bff1ea}
+.log{font-size:13px;color:var(--mute);display:grid;gap:3px;max-height:140px;overflow:auto}
+/* board */
+.board{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px;display:grid;gap:10px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tools .seg{display:flex;background:#0f1115;border-radius:12px;padding:3px;gap:3px}
+.tools .seg button{min-height:40px;padding:6px 12px;background:transparent;font-size:14px;display:flex;align-items:center;gap:6px}
+.tools .seg button[aria-pressed=true]{background:var(--acc);color:#06201d}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid #0f1115;padding:0;min-height:0;box-shadow:0 0 0 1px var(--line)}
+.sw[aria-pressed=true]{box-shadow:0 0 0 3px var(--acc)}
+.tools label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
+.tools input[type=range]{width:110px;accent-color:var(--acc)}
+input[type=color]{width:38px;height:34px;border:0;background:none;padding:0;cursor:pointer}
+.canvaswrap{background:var(--paper);border-radius:12px;overflow:hidden;box-shadow:inset 0 0 0 1px #d8d3c4;position:relative}
+#cv{display:block;width:100%;height:auto;aspect-ratio:3/2;touch-action:none;cursor:crosshair}
+.tools .sep{width:1px;height:28px;background:var(--line)}
+/* results */
+.res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:20px 0}
+.res .card{display:grid;gap:10px}
+.res .win{border-color:var(--acc);box-shadow:0 0 0 4px rgba(46,196,182,.15)}
+.kv{display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:6px 16px;font-size:15px}
+.kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.kv dt{color:var(--mute)}
+/* dialogs */
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:22px;max-width:min(620px,92vw);width:100%}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h2{margin-bottom:12px}dialog ol,dialog ul{padding-left:20px}dialog li{margin:4px 0}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:#0f1115;border:1px solid var(--line);padding:12px 18px;border-radius:12px;opacity:0;transition:.25s;pointer-events:none;z-index:50;max-width:90vw}
+.toast.on{opacity:1;transform:translateX(-50%)}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:900px){.game,.lobby,.hero{grid-template-columns:minmax(0,1fr)}.game .board{order:2}.hero svg{max-width:420px;margin:0 auto}}
+@media(max-width:600px){.homeacts,.res{grid-template-columns:minmax(0,1fr)}.poolbar{margin:0 -16px -16px;padding:12px 16px}.tools input[type=range]{width:80px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <button class="logo" data-go="home" aria-label="GeekDex, inicio">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="#fff"/><circle cx="17" cy="17" r="10" fill="#2ec4b6" stroke="#15171c" stroke-width="3"/><circle cx="13.5" cy="13.5" r="3" fill="#fff" opacity=".85"/></svg>
+    GeekDex
+  </button>
+  <span class="sp"></span>
+  <span class="pill" id="netpill" hidden><span class="dot" id="netdot"></span><span id="nettxt">Sin sala</span></span>
+  <button class="tb" data-open="dlg-info">Cómo se juega</button>
+  <button class="tb" data-open="dlg-set">Ajustes</button>
+</header>
+
+<main>
+<!-- ============ INICIO ============ -->
+<section class="view on" id="v-home">
+  <div class="hero">
+    <div>
+      <h1>Adivina quién es, con todo el universo geek</h1>
+      <p class="lead">Cada uno recibe un personaje secreto de caricaturas, anime, videojuegos o películas. Por turnos preguntan por Discord, hacen suposiciones y se dibujan pistas.</p>
+      <div class="homeacts">
+        <div class="card">
+          <h3>Crear sala</h3>
+          <label class="f">Tu nombre<input type="text" id="h-name" maxlength="20" autocomplete="nickname" placeholder="Ej. Sam"></label>
+          <button class="btn-red btn-big" id="h-create">Crear sala</button>
+        </div>
+        <div class="card">
+          <h3>Unirse</h3>
+          <label class="f">Código de sala<input type="text" id="h-code" maxlength="5" autocapitalize="characters" placeholder="Ej. K7MQ2" style="text-transform:uppercase;letter-spacing:3px"></label>
+          <button class="btn-acc btn-big" id="h-join">Entrar</button>
+        </div>
+      </div>
+      <div class="card resume" id="h-resume"></div>
+      <div class="stats" id="h-stats"></div>
+    </div>
+    <svg class="dexart" viewBox="0 0 420 380" role="img" aria-label="Consola GeekDex con dos tarjetas de personaje ocultas">
+      <defs><linearGradient id="gsh" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#e5474c"/><stop offset="1" stop-color="#b52f35"/></linearGradient></defs>
+      <ellipse cx="210" cy="356" rx="170" ry="16" fill="#000" opacity=".35"/>
+      <rect x="40" y="20" width="340" height="320" rx="34" fill="#8f252a"/>
+      <rect x="40" y="14" width="340" height="316" rx="34" fill="url(#gsh)"/>
+      <circle cx="84" cy="58" r="20" fill="#fff"/><circle cx="84" cy="58" r="14" fill="#2ec4b6" stroke="#15171c" stroke-width="4"/>
+      <circle cx="124" cy="48" r="6" fill="#ff8a8e"/><circle cx="144" cy="48" r="6" fill="#ffd36b"/><circle cx="164" cy="48" r="6" fill="#7ee0a6"/>
+      <rect x="68" y="92" width="284" height="176" rx="16" fill="#15171c"/>
+      <rect x="76" y="100" width="268" height="160" rx="10" fill="#1e2128"/>
+      <g>
+        <rect x="96" y="118" width="104" height="124" rx="10" fill="#fbfaf6" transform="rotate(-6 148 180)"/>
+        <rect x="220" y="118" width="104" height="124" rx="10" fill="#fbfaf6" transform="rotate(5 272 180)"/>
+        <text x="148" y="200" text-anchor="middle" font-family="Chakra Petch" font-size="64" font-weight="700" fill="#d63a3f" transform="rotate(-6 148 180)">?</text>
+        <text x="272" y="200" text-anchor="middle" font-family="Chakra Petch" font-size="64" font-weight="700" fill="#2ec4b6" transform="rotate(5 272 180)">?</text>
+      </g>
+      <rect x="80" y="286" width="58" height="18" rx="9" fill="#15171c" opacity=".55"/><rect x="150" y="286" width="58" height="18" rx="9" fill="#15171c" opacity=".55"/>
+      <circle cx="316" cy="292" r="16" fill="#15171c"/><circle cx="316" cy="289" r="16" fill="#2ec4b6"/>
+      <circle cx="276" cy="300" r="11" fill="#15171c"/><circle cx="276" cy="297" r="11" fill="#ffd36b"/>
+    </svg>
+  </div>
+</section>
+
+<!-- ============ SALA DE ESPERA ============ -->
+<section class="view" id="v-lobby">
+  <div class="lobby">
+    <div class="card">
+      <span class="mute small">Código de sala</span>
+      <div class="code" id="l-code">—</div>
+      <div class="row">
+        <button id="l-copylink" class="btn-acc">Copiar enlace</button>
+        <button id="l-copycode" class="btn-ghost">Copiar código</button>
+      </div>
+      <p class="small mute" id="l-linkhint"></p>
+      <div class="plist" id="l-players"></div>
+      <div id="l-mode" class="banner info small"></div>
+      <div class="row" style="margin-top:14px"><button class="btn-ghost" id="l-leave">Salir de la sala</button></div>
+    </div>
+    <div class="card" id="l-filters">
+      <h2 style="margin-bottom:6px">Filtros de personajes</h2>
+      <p class="mute small" id="l-fnote" style="margin:0 0 10px"></p>
+      <div class="fgroup"><h3>Categorías <small>sin selección = todas</small></h3><div class="chips" id="f-cats"></div></div>
+      <div class="fgroup"><h3>Tipo de contenido</h3><div class="chips" id="f-types"></div></div>
+      <div class="fgroup"><h3>Época</h3><div class="chips" id="f-eras"></div></div>
+      <div class="fgroup"><h3>Franquicias <small>solo estas, si eliges alguna</small></h3>
+        <div class="chips" id="f-sagas-sel"></div>
+        <input type="text" id="f-saga-q" placeholder="Buscar franquicia: Pokémon, Naruto…" style="margin-top:8px" aria-label="Buscar franquicia">
+        <div class="results" id="f-saga-res"></div></div>
+      <div class="fgroup"><h3>Excluir personajes</h3>
+        <div class="chips" id="f-x-sel"></div>
+        <input type="text" id="f-x-q" placeholder="Buscar personaje para excluir" style="margin-top:8px" aria-label="Buscar personaje para excluir">
+        <div class="results" id="f-x-res"></div></div>
+      <div class="fgroup"><h3>Cronómetro</h3>
+        <label class="f" style="max-width:340px">Ligado: corre solo durante el turno de quien adivina. Manual: cada quien lo inicia y pausa.<select id="f-tmode"><option value="turnos">Ligado a los turnos</option><option value="manual">Manual</option></select></label></div>
+      <div class="poolbar"><span><b id="l-pool">0</b> <span class="mute">personajes posibles</span> <span class="small mute" id="l-finger"></span></span><span class="sp" style="flex:1"></span>
+        <button class="btn-red btn-big" id="l-start">Comenzar partida</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PARTIDA ============ -->
+<section class="view" id="v-game">
+  <div class="game">
+    <div class="side" id="g-side"></div>
+    <div class="board">
+      <div class="tools" role="toolbar" aria-label="Herramientas de dibujo">
+        <div class="seg" id="t-brush">
+          <button data-brush="pen" aria-pressed="true" title="Pincel (B)">Pincel</button>
+          <button data-brush="spray" aria-pressed="false" title="Aerosol (S)">Aerosol</button>
+          <button data-brush="crayon" aria-pressed="false" title="Crayón (C)">Crayón</button>
+          <button data-brush="eraser" aria-pressed="false" title="Borrador (E)">Borrador</button>
+        </div>
+        <span class="sep"></span>
+        <div class="row" id="t-colors" style="gap:6px"></div>
+        <input type="color" id="t-color" value="#1b1c20" aria-label="Elegir cualquier color">
+        <span class="sep"></span>
+        <label>Grosor <input type="range" id="t-size" min="1" max="60" value="6"> <span id="t-sizev">6</span></label>
+        <label id="t-intl">Intensidad <input type="range" id="t-int" min="5" max="100" value="55"></label>
+      </div>
+      <div class="canvaswrap"><canvas id="cv" width="1200" height="800" aria-label="Lienzo de dibujo"></canvas></div>
+      <div class="tools">
+        <button id="t-undo" title="Deshacer (Ctrl+Z)">Deshacer</button>
+        <button id="t-redo" title="Rehacer (Ctrl+Y)">Rehacer</button>
+        <button id="t-clear" class="btn-ghost">Limpiar</button>
+        <span style="flex:1"></span>
+        <button id="t-dl" class="btn-ghost">Descargar PNG</button>
+        <button id="t-copy" class="btn-acc">Copiar dibujo</button>
+      </div>
+      <p class="small mute" style="margin:0">Copia el dibujo y pégalo en el chat de Discord con Ctrl+V.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ RESULTADOS ============ -->
+<section class="view" id="v-results"><div id="r-body"></div></section>
+</main>
+
+<dialog id="dlg-info">
+  <h2>Cómo se juega</h2>
+  <ol>
+    <li>Uno crea la sala y comparte el enlace o el código por Discord. El otro entra con él.</li>
+    <li>El anfitrión elige filtros y pulsa <b>Comenzar</b>. Cada uno ve solo su propio personaje.</li>
+    <li>En tu turno haz una pregunta en voz alta («¿Es de un videojuego?») o intenta adivinar diciendo un nombre. La suposición es opcional.</li>
+    <li>Tu rival responde por voz. Si acertaste, él pulsa <b>Adivinó</b>; si no, se pasa el turno.</li>
+    <li>Usa el lienzo para dibujar pistas: <b>Copiar dibujo</b> y pégalo en Discord.</li>
+    <li>Gana quien adivine primero. Pueden seguir hasta que ambos adivinen.</li>
+  </ol>
+  <p class="small mute">Consejo: si compartes pantalla, deja tu personaje oculto; se muestra solo al pulsar «Ver».</p>
+  <div class="row" style="justify-content:flex-end"><button data-close>Entendido</button></div>
+</dialog>
+
+<dialog id="dlg-set">
+  <h2>Ajustes</h2>
+  <div style="display:grid;gap:14px">
+    <label class="f">Tu nombre<input type="text" id="s-name" maxlength="20"></label>
+    <label class="f">Conexión entre jugadores
+      <select id="s-mode">
+        <option value="auto">En línea (recomendado)</option>
+        <option value="local">Prueba en esta computadora (dos pestañas)</option>
+        <option value="offline">Sin conexión (mismo código en ambos lados)</option>
+      </select></label>
+    <p class="small mute" style="margin:0">«En línea» conecta los dos navegadores directamente. Si falla (algunas redes lo bloquean), usa «Sin conexión»: escriban el mismo código y elijan los mismos filtros; cada quien lleva los turnos en su pantalla.</p>
+  </div>
+  <div class="row" style="justify-content:flex-end;margin-top:16px"><button data-close class="btn-acc" id="s-save">Guardar</button></div>
+</dialog>
+
+<dialog id="dlg-confirm"><h2 id="c-title"></h2><p id="c-text" class="mute"></p>
+  <div class="row" style="justify-content:flex-end"><button data-close>Cancelar</button><button class="btn-red" id="c-ok">Confirmar</button></div></dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="application/json" id="gd-data">{"v":1,"types":["Serie animada","Anime","Videojuego","Película","Serie de acción real","Cómic","Libro","Internet"],"eras":["Antes de 1980","Años 80","Años 90","Años 2000","Años 2010","Años 2020"],"cats":["Caricaturas clásicas","Cartoon Network","Nickelodeon","Disney Channel, Jetix y Fox Kids","Anime clásico","Anime moderno","Nintendo","PlayStation, Xbox y PC","League of Legends","Películas animadas","Disney","Películas y sagas","Cómics (Marvel y DC)","Series animadas modernas","Anime de culto y Ghibli","Internet y memes"],"fr":["Looney Tunes","Tom y Jerry","Scooby-Doo","Los Picapiedra","Los Supersónicos","Popeye","La Pantera Rosa","Inspector Gadget","Don Gato y su pandilla","Garfield","Peanuts","Los Pitufos","He-Man y los Amos del Universo","She-Ra: Princess of Power","Mazinger Z","Candy Candy","Heidi","Marco","Remi","La abeja Maya","Las aventuras de Pinocho","Astro Boy","Thundercats","Los Halcones Galácticos","Los Caballeros del Zodiaco","El laboratorio de Dexter","Las Chicas Superpoderosas","Johnny Bravo","Ed, Edd y Eddy","Coraje, el perro cobarde","KND: Los chicos del barrio","Mansión Foster para amigos imaginarios","Las sombrías aventuras de Billy y Mandy","Samurai Jack","Hora de Aventura","Un Show Más","El increíble mundo de Gumball","Chowder","Las maravillosas desventuras de Flapjack","Campamento Lazlo","Ben 10","Generador Rex","Los Sábados Secretos","Martin Mystery","Invasor Zim","Whatever Happened to... Robot Jones?","Sheep en la gran ciudad","Megas XLR","La vida y obra de Juniper Lee","Hi Hi Puffy AmiYumi","Robotboy","Titán Sim-Biónico","Bob Esponja","Rugrats","Hey Arnold!","Los Padrinos Mágicos","Las aventuras de Jimmy Neutrón","Danny Phantom","Avatar: La leyenda de Aang","La leyenda de Korra","El Tigre: Las aventuras de Manny Rivera","Rocket Power","CatDog","Ren y Stimpy","La vida moderna de Rocko","Los Thornberrys","Los castores cascarrabias","As Told by Ginger","T.U.F.F. Puppy","Fanboy y Chum Chum","Harvey Beaks","Sanjay y Craig","Tortugas Ninja","Kim Possible","Phineas y Ferb","Jake Long: Dragón Occidental","Lilo & Stitch","Recreo","Las locuras del emperador","La familia Proud","Brandy y el Sr. Bigotes","Dave el Bárbaro","Manny a la obra","Max Steel","Los misterios de Moville","Pucca","Medabots","Beyblade","Monster Rancher","Chaotic","Power Rangers","Mighty Morphin Power Rangers","Dragon Ball","Dragon Ball Super","Naruto","Naruto Shippuden","One Piece","Bleach","Death Note","Inuyasha","Fullmetal Alchemist","Code Geass","Cowboy Bebop","Trigun","Samurai X / Rurouni Kenshin","Sakura Card Captors","Sailor Moon","Yu-Gi-Oh!","Yu-Gi-Oh! GX","Yu-Gi-Oh! 5D's","Hamtaro","Gundam SEED","Gurren Lagann","La melancolía de Haruhi Suzumiya","Elfen Lied","Soul Eater","Gintama","Spice and Wolf","FLCL","Attack on Titan","My Hero Academia","Demon Slayer","Jujutsu Kaisen","Chainsaw Man","One Punch Man","Mob Psycho 100","That Time I Got Reincarnated as a Slime","Re:Zero","KonoSuba","Mushoku Tensei","Spy x Family","Frieren: Beyond Journey's End","The Apothecary Diaries","Bocchi the Rock!","My Dress-Up Darling","Oshi no Ko","Solo Leveling","Kaiju No. 8","Hell's Paradise","Vinland Saga","Dr. Stone","Ranking of Kings","Dandadan","Delicious in Dungeon","Super Mario","Super Mario Galaxy","Super Mario / Yoshi","Wario","Mario Tennis / Mario Party","Donkey Kong","Donkey Kong Country","Luigi's Mansion","Yoshi / Super Mario","Donkey Kong / Super Mario","The Legend of Zelda","The Legend of Zelda: Ocarina of Time","The Legend of Zelda: Twilight Princess","The Legend of Zelda: Majora's Mask","The Legend of Zelda: Skyward Sword","The Legend of Zelda: Breath of the Wild","The Legend of Zelda: Tears of the Kingdom","Pokémon","Metroid","Metroid Prime","Metroid Dread","Spyro the Dragon","The Legend of Spyro","Spyro 2: Ripto's Rage!","Kirby","Kirby Super Star","Kirby's Return to Dream Land","Star Fox","F-Zero","Pikmin","Animal Crossing","Splatoon","Xenoblade Chronicles","Xenoblade Chronicles 2","Xenoblade Chronicles 3","EarthBound","Mother 3","Kid Icarus","Sonic the Hedgehog","Crash Bandicoot","God of War","God of War Ragnarök","The Last of Us","The Last of Us Part II","Uncharted","Resident Evil","Resident Evil Village","Final Fantasy VII","Final Fantasy VIII","Final Fantasy XIII","Final Fantasy XV","Final Fantasy XVI","Final Fantasy X","Overwatch","Overwatch 2","Halo","Gears of War","Tomb Raider","Devil May Cry","Bayonetta","Street Fighter","Mortal Kombat","Tekken","Horizon","Red Dead Redemption 2","Red Dead Redemption","The Witcher","Cyberpunk 2077","Minecraft","Undertale","Cuphead","Hollow Knight","Hades","Hades II","Ghost of Tsushima","Elden Ring","League of Legends / Arcane","Arcane","League of Legends","Toy Story","Toy Story 3","Toy Story 4","Monsters, Inc.","Buscando a Nemo","Los Increíbles","Cars","Cars 3","Ratatouille","WALL-E","Up","Coco","Shrek","Shrek / El gato con botas","Cómo entrenar a tu dragón","Kung Fu Panda","Kung Fu Panda 2","Kung Fu Panda 3","Coraline","El extraño mundo de Jack","El cadáver de la novia","Mi villano favorito","Megamente","Trolls","El camino hacia El Dorado","Simbad: La leyenda de los siete mares","Anastasia","Balto","Spirit: El corcel indomable","Chicken Little","Bolt","Zootopia","Nimona","Spider-Man: Into the Spider-Verse","Spider-Man: Across the Spider-Verse","Mickey Mouse","Hércules","Tarzán","DuckTales","Darkwing Duck","Chip y Dale","Winnie the Pooh","Peter Pan","Alicia en el país de las maravillas","El rey león","Aladdín","Mulan","Frozen","Enredados","Valiente","Moana","Encanto","Wish","Grandes héroes","Harry Potter","Star Wars","Star Wars: The Clone Wars","The Mandalorian","Marvel / Spider-Man","Marvel / Iron Man","Marvel / Avengers","Marvel / Thor","Marvel / Doctor Strange","Deadpool","X-Men","Venom","Black Panther","Guardianes de la Galaxia","DC / Batman","DC / Superman","DC / Wonder Woman","DC / The Flash","DC / Aquaman","DC / Green Lantern","DC / Suicide Squad","Teen Titans","DC / Constantine","DC","Gravity Falls","Rick and Morty","The Owl House","Steven Universe","Star vs. las fuerzas del mal","Miraculous: Las aventuras de Ladybug","Hazbin Hotel","Helluva Boss","BoJack Horseman","Solar Opposites","Kiff","Bluey","The Amazing Digital Circus","Murder Drones","Smiling Friends","Deltarune","Mi vecino Totoro","El viaje de Chihiro","El castillo ambulante","Kiki: entregas a domicilio","La princesa Mononoke","Ponyo","Nausicaä del Valle del Viento","La tumba de las luciérnagas","Susurros del corazón","Recuerdos del ayer","Your Name","Suzume","El tiempo contigo","Neon Genesis Evangelion","Akira","Ghost in the Shell","Berserk","Monster","Perfect Blue","Paprika","Meme de internet / Boy's Club","Meme de internet","Meme de internet / Shiba Inu","Among Us","Fall Guys","Roblox","Minecraft (leyenda de la comunidad)","Universo SCP","Slender: The Eight Pages / creepypasta","Trevor Henderson / criatura de internet","Poppy Playtime","Five Nights at Freddy's","Bendy and the Ink Machine","Team Fortress 2","Half-Life","Portal","Portal 2"],"sagas":["Looney Tunes","Tom y Jerry","Scooby-Doo","Los Picapiedra","Los Supersónicos","Popeye","La Pantera Rosa","Inspector Gadget","Don Gato y su pandilla","Garfield","Peanuts","Los Pitufos","He-Man y los Amos del Universo","She-Ra: Princess of Power","Mazinger Z","Candy Candy","Heidi","Marco","Remi","La abeja Maya","Las aventuras de Pinocho","Astro Boy","Thundercats","Los Halcones Galácticos","Los Caballeros del Zodiaco","El laboratorio de Dexter","Las Chicas Superpoderosas","Johnny Bravo","Ed, Edd y Eddy","Coraje, el perro cobarde","KND: Los chicos del barrio","Mansión Foster para amigos imaginarios","Las sombrías aventuras de Billy y Mandy","Samurai Jack","Hora de Aventura","Un Show Más","El increíble mundo de Gumball","Chowder","Las maravillosas desventuras de Flapjack","Campamento Lazlo","Ben 10","Generador Rex","Los Sábados Secretos","Martin Mystery","Invasor Zim","Whatever Happened to... Robot Jones?","Sheep en la gran ciudad","Megas XLR","La vida y obra de Juniper Lee","Hi Hi Puffy AmiYumi","Robotboy","Titán Sim-Biónico","Bob Esponja","Rugrats","Hey Arnold!","Los Padrinos Mágicos","Las aventuras de Jimmy Neutrón","Danny Phantom","Avatar","El Tigre: Las aventuras de Manny Rivera","Rocket Power","CatDog","Ren y Stimpy","La vida moderna de Rocko","Los Thornberrys","Los castores cascarrabias","As Told by Ginger","T.U.F.F. Puppy","Fanboy y Chum Chum","Harvey Beaks","Sanjay y Craig","Tortugas Ninja","Kim Possible","Phineas y Ferb","Jake Long: Dragón Occidental","Lilo & Stitch","Recreo","Las locuras del emperador","La familia Proud","Brandy y el Sr. Bigotes","Dave el Bárbaro","Manny a la obra","Max Steel","Los misterios de Moville","Pucca","Medabots","Beyblade","Monster Rancher","Chaotic","Power Rangers","Dragon Ball","Naruto","One Piece","Bleach","Death Note","Inuyasha","Fullmetal Alchemist","Code Geass","Cowboy Bebop","Trigun","Samurai X / Rurouni Kenshin","Sakura Card Captors","Sailor Moon","Yu-Gi-Oh!","Hamtaro","Gundam SEED","Gurren Lagann","La melancolía de Haruhi Suzumiya","Elfen Lied","Soul Eater","Gintama","Spice and Wolf","FLCL","Attack on Titan","My Hero Academia","Demon Slayer","Jujutsu Kaisen","Chainsaw Man","One Punch Man","Mob Psycho 100","That Time I Got Reincarnated as a Slime","Re:Zero","KonoSuba","Mushoku Tensei","Spy x Family","Frieren: Beyond Journey's End","The Apothecary Diaries","Bocchi the Rock!","My Dress-Up Darling","Oshi no Ko","Solo Leveling","Kaiju No. 8","Hell's Paradise","Vinland Saga","Dr. Stone","Ranking of Kings","Dandadan","Delicious in Dungeon","Super Mario","The Legend of Zelda","Pokémon","Metroid","Spyro","Kirby","Star Fox","F-Zero","Pikmin","Animal Crossing","Splatoon","Xenoblade Chronicles","EarthBound / Mother","Kid Icarus","Sonic the Hedgehog","Crash Bandicoot","God of War","The Last of Us","Uncharted","Resident Evil","Final Fantasy","Overwatch","Halo","Gears of War","Tomb Raider","Devil May Cry","Bayonetta","Street Fighter","Mortal Kombat","Tekken","Horizon","Red Dead Redemption","The Witcher","Cyberpunk 2077","Minecraft","Undertale","Cuphead","Hollow Knight","Hades","Ghost of Tsushima","Elden Ring","League of Legends / Arcane","Toy Story","Monsters, Inc.","Buscando a Nemo","Los Increíbles","Cars","Ratatouille","WALL-E","Up","Coco","Shrek","Cómo entrenar a tu dragón","Kung Fu Panda","Coraline","El extraño mundo de Jack","El cadáver de la novia","Mi villano favorito","Megamente","Trolls","El camino hacia El Dorado","Simbad: La leyenda de los siete mares","Anastasia","Balto","Spirit: El corcel indomable","Chicken Little","Bolt","Zootopia","Nimona","Spider-Verse","Mickey Mouse","Hércules","Tarzán","DuckTales","Darkwing Duck","Chip y Dale","Winnie the Pooh","Peter Pan","Alicia en el país de las maravillas","El rey león","Aladdín","Mulan","Frozen","Enredados","Valiente","Moana","Encanto","Wish","Grandes héroes","Harry Potter","Star Wars","Marvel","DC","Gravity Falls","Rick and Morty","The Owl House","Steven Universe","Star vs. las fuerzas del mal","Miraculous: Las aventuras de Ladybug","Hazbin Hotel","Helluva Boss","BoJack Horseman","Solar Opposites","Kiff","Bluey","The Amazing Digital Circus","Murder Drones","Smiling Friends","Deltarune","Mi vecino Totoro","El viaje de Chihiro","El castillo ambulante","Kiki: entregas a domicilio","La princesa Mononoke","Ponyo","Nausicaä del Valle del Viento","La tumba de las luciérnagas","Susurros del corazón","Recuerdos del ayer","Your Name","Suzume","El tiempo contigo","Neon Genesis Evangelion","Akira","Ghost in the Shell","Berserk","Monster","Perfect Blue","Paprika","Meme de internet / Boy's Club","Meme de internet","Meme de internet / Shiba Inu","Among Us","Fall Guys","Roblox","Universo SCP","Slender: The Eight Pages / creepypasta","Trevor Henderson / criatura de internet","Poppy Playtime","Five Nights at Freddy's","Bendy and the Ink Machine","Team Fortress 2","Half-Life","Portal"],"c":[["bugs-bunny--looney-tunes","Bugs Bunny",0,0,0,1930,1],["daffy-duck--looney-tunes","Daffy Duck",0,0,0,1930,1],["porky-pig--looney-tunes","Porky Pig",0,0,0,1930,1],["piolin--looney-tunes","Piolín",0,0,0,1930,1],["silvestre--looney-tunes","Silvestre",0,0,0,1930,1],["el-coyote--looney-tunes","El Coyote",0,0,0,1930,1],["el-correcaminos--looney-tunes","El Correcaminos",0,0,0,1930,1],["taz--looney-tunes","Taz",0,0,0,1930,1],["lola-bunny--looney-tunes","Lola Bunny",0,0,0,1930,1],["tom--tom-y-jerry","Tom",1,1,0,1940,1],["jerry--tom-y-jerry","Jerry",1,1,0,1940,1],["scooby-doo--scooby-doo","Scooby-Doo",2,2,0,1969,1],["shaggy-rogers--scooby-doo","Shaggy Rogers",2,2,0,1969,1],["fred-jones--scooby-doo","Fred Jones",2,2,0,1969,1],["daphne-blake--scooby-doo","Daphne Blake",2,2,0,1969,1],["vilma-dinkley--scooby-doo","Vilma Dinkley",2,2,0,1969,1],["pedro-picapiedra--los-picapiedra","Pedro Picapiedra",3,3,0,1960,1],["pablo-marmol--los-picapiedra","Pablo Mármol",3,3,0,1960,1],["vilma-picapiedra--los-picapiedra","Vilma Picapiedra",3,3,0,1960,1],["betty-marmol--los-picapiedra","Betty Mármol",3,3,0,1960,1],["super-sonico--los-supersonicos","Súper Sónico",4,4,0,1962,1],["ultra-sonico--los-supersonicos","Ultra Sónico",4,4,0,1962,1],["judy-sonico--los-supersonicos","Judy Sónico",4,4,0,1962,1],["astro--los-supersonicos","Astro",4,4,0,1962,1],["popeye--popeye","Popeye",5,5,0,1929,1],["olivia--popeye","Olivia",5,5,0,1929,1],["brutus--popeye","Brutus",5,5,0,1929,1],["la-pantera-rosa--la-pantera-rosa","La Pantera Rosa",6,6,0,1963,1],["inspector-gadget--inspector-gadget","Inspector Gadget",7,7,0,1983,1],["don-gato--don-gato-y-su-pandilla","Don Gato",8,8,0,1961,1],["benito-bodoque--don-gato-y-su-pandilla","Benito Bodoque",8,8,0,1961,1],["cucho--don-gato-y-su-pandilla","Cucho",8,8,0,1961,1],["kiko--don-gato-y-su-pandilla","Kiko",8,8,0,1961,1],["demostenes--don-gato-y-su-pandilla","Demóstenes",8,8,0,1961,1],["garfield--garfield","Garfield",9,9,0,1978,1],["odie--garfield","Odie",9,9,0,1978,1],["snoopy--peanuts","Snoopy",10,10,0,1950,1],["charlie-brown--peanuts","Charlie Brown",10,10,0,1950,1],["los-pitufos--los-pitufos","Los Pitufos",11,11,0,1958,1],["papa-pitufo--los-pitufos","Papá Pitufo",11,11,0,1958,1],["pitufina--los-pitufos","Pitufina",11,11,0,1958,1],["he-man--he-man-y-los-amos-del-universo","He-Man",12,12,0,1983,1],["skeletor--he-man-y-los-amos-del-universo","Skeletor",12,12,0,1983,1],["she-ra--she-ra-princess-of-power","She-Ra",13,13,0,1985,1],["mazinger-z--mazinger-z","Mazinger Z",14,14,0,1972,2],["candy-white--candy-candy","Candy White",15,15,0,1976,2],["heidi--heidi","Heidi",16,16,0,1974,2],["marco--marco","Marco",17,17,0,1976,2],["remi--remi","Remi",18,18,0,1977,2],["maya--la-abeja-maya","Maya",19,19,0,1975,2],["pinocho--las-aventuras-de-pinocho","Pinocho",20,20,0,1976,2],["astroboy--astro-boy","Astroboy",21,21,0,1963,2],["leon-o--thundercats","León-O",22,22,0,1985,1],["cheetara--thundercats","Cheetara",22,22,0,1985,1],["panthro--thundercats","Panthro",22,22,0,1985,1],["tygro--thundercats","Tygro",22,22,0,1985,1],["mumm-ra--thundercats","Mumm-Ra",22,22,0,1985,1],["quicksilver--los-halcones-galacticos","Quicksilver",23,23,0,1986,1],["bluegrass--los-halcones-galacticos","Bluegrass",23,23,0,1986,1],["steelheart--los-halcones-galacticos","Steelheart",23,23,0,1986,1],["seiya--los-caballeros-del-zodiaco","Seiya",24,24,0,1986,2],["shiryu--los-caballeros-del-zodiaco","Shiryu",24,24,0,1986,2],["hyoga--los-caballeros-del-zodiaco","Hyoga",24,24,0,1986,2],["shun--los-caballeros-del-zodiaco","Shun",24,24,0,1986,2],["ikki--los-caballeros-del-zodiaco","Ikki",24,24,0,1986,2],["saori-kido--los-caballeros-del-zodiaco","Saori Kido",24,24,0,1986,2],["dexter--el-laboratorio-de-dexter","Dexter",25,25,1,1996,1],["dee-dee--el-laboratorio-de-dexter","Dee Dee",25,25,1,1996,1],["mandark--el-laboratorio-de-dexter","Mandark",25,25,1,1996,1],["papa-de-dexter--el-laboratorio-de-dexter","Papá de Dexter",25,25,1,1996,1],["mama-de-dexter--el-laboratorio-de-dexter","Mamá de Dexter",25,25,1,1996,1],["bombon--las-chicas-superpoderosas","Bombón",26,26,1,1998,1],["burbuja--las-chicas-superpoderosas","Burbuja",26,26,1,1998,1],["bellota--las-chicas-superpoderosas","Bellota",26,26,1,1998,1],["mojo-jojo--las-chicas-superpoderosas","Mojo Jojo",26,26,1,1998,1],["el--las-chicas-superpoderosas","Él",26,26,1,1998,1],["princesa-morbucks--las-chicas-superpoderosas","Princesa Morbucks",26,26,1,1998,1],["profesor-utonio--las-chicas-superpoderosas","Profesor Utonio",26,26,1,1998,1],["johnny-bravo--johnny-bravo","Johnny Bravo",27,27,1,1997,1],["suzy--johnny-bravo","Suzy",27,27,1,1997,1],["carl--johnny-bravo","Carl",27,27,1,1997,1],["bunny-bravo--johnny-bravo","Bunny Bravo",27,27,1,1997,1],["ed--ed-edd-y-eddy","Ed",28,28,1,1999,1],["edd-doble-d--ed-edd-y-eddy","Edd (Doble D)",28,28,1,1999,1],["eddy--ed-edd-y-eddy","Eddy",28,28,1,1999,1],["kevin--ed-edd-y-eddy","Kevin",28,28,1,1999,1],["rolf--ed-edd-y-eddy","Rolf",28,28,1,1999,1],["jonny-2x4--ed-edd-y-eddy","Jonny 2x4",28,28,1,1999,1],["sarah--ed-edd-y-eddy","Sarah",28,28,1,1999,1],["jimmy--ed-edd-y-eddy","Jimmy",28,28,1,1999,1],["las-hermanas-kanker--ed-edd-y-eddy","Las hermanas Kanker",28,28,1,1999,1],["coraje--coraje-el-perro-cobarde","Coraje",29,29,1,1999,1],["muriel--coraje-el-perro-cobarde","Muriel",29,29,1,1999,1],["justo--coraje-el-perro-cobarde","Justo",29,29,1,1999,1],["katz--coraje-el-perro-cobarde","Katz",29,29,1,1999,1],["le-quack--coraje-el-perro-cobarde","Le Quack",29,29,1,1999,1],["numero-1--knd-los-chicos-del-barrio","Número 1",30,30,1,2002,1],["numero-2--knd-los-chicos-del-barrio","Número 2",30,30,1,2002,1],["numero-3--knd-los-chicos-del-barrio","Número 3",30,30,1,2002,1],["numero-4--knd-los-chicos-del-barrio","Número 4",30,30,1,2002,1],["numero-5--knd-los-chicos-del-barrio","Número 5",30,30,1,2002,1],["padre--knd-los-chicos-del-barrio","Padre",30,30,1,2002,1],["abuelo--knd-los-chicos-del-barrio","Abuelo",30,30,1,2002,1],["mac--mansion-foster-para-amigos-imaginarios","Mac",31,31,1,2004,1],["bloo--mansion-foster-para-amigos-imaginarios","Bloo",31,31,1,2004,1],["wilt--mansion-foster-para-amigos-imaginarios","Wilt",31,31,1,2004,1],["eduardo--mansion-foster-para-amigos-imaginarios","Eduardo",31,31,1,2004,1],["coco--mansion-foster-para-amigos-imaginarios","Coco",31,31,1,2004,1],["frankie--mansion-foster-para-amigos-imaginarios","Frankie",31,31,1,2004,1],["senor-herriman--mansion-foster-para-amigos-imaginarios","Señor Herriman",31,31,1,2004,1],["billy--las-sombrias-aventuras-de-billy-y-mandy","Billy",32,32,1,2001,1],["mandy--las-sombrias-aventuras-de-billy-y-mandy","Mandy",32,32,1,2001,1],["puro-hueso--las-sombrias-aventuras-de-billy-y-mandy","Puro Hueso",32,32,1,2001,1],["irwin--las-sombrias-aventuras-de-billy-y-mandy","Irwin",32,32,1,2001,1],["hoss-delgado--las-sombrias-aventuras-de-billy-y-mandy","Hoss Delgado",32,32,1,2001,1],["jack--samurai-jack","Jack",33,33,1,2001,1],["aku--samurai-jack","Aku",33,33,1,2001,1],["ashi--samurai-jack","Ashi",33,33,1,2001,1],["scotsman--samurai-jack","Scotsman",33,33,1,2001,1],["finn--hora-de-aventura","Finn",34,34,1,2010,1],["jake--hora-de-aventura","Jake",34,34,1,2010,1],["princesa-chicle--hora-de-aventura","Princesa Chicle",34,34,1,2010,1],["marceline--hora-de-aventura","Marceline",34,34,1,2010,1],["rey-helado--hora-de-aventura","Rey Helado",34,34,1,2010,1],["bmo--hora-de-aventura","BMO",34,34,1,2010,1],["mordecai--un-show-mas","Mordecai",35,35,1,2010,1],["rigby--un-show-mas","Rigby",35,35,1,2010,1],["benson--un-show-mas","Benson",35,35,1,2010,1],["skips--un-show-mas","Skips",35,35,1,2010,1],["pops--un-show-mas","Pops",35,35,1,2010,1],["musculoso--un-show-mas","Musculoso",35,35,1,2010,1],["gumball-watterson--el-increible-mundo-de-gumball","Gumball Watterson",36,36,1,2011,1],["darwin-watterson--el-increible-mundo-de-gumball","Darwin Watterson",36,36,1,2011,1],["anais-watterson--el-increible-mundo-de-gumball","Anais Watterson",36,36,1,2011,1],["richard-watterson--el-increible-mundo-de-gumball","Richard Watterson",36,36,1,2011,1],["nicole-watterson--el-increible-mundo-de-gumball","Nicole Watterson",36,36,1,2011,1],["chowder--chowder","Chowder",37,37,1,2007,1],["mung-daal--chowder","Mung Daal",37,37,1,2007,1],["trufa--chowder","Trufa",37,37,1,2007,1],["flapjack--las-maravillosas-desventuras-de-flapjack","Flapjack",38,38,1,2008,1],["capitan-nudillos--las-maravillosas-desventuras-de-flapjack","Capitán Nudillos",38,38,1,2008,1],["peppermint-larry--las-maravillosas-desventuras-de-flapjack","Peppermint Larry",38,38,1,2008,1],["lazlo--campamento-lazlo","Lazlo",39,39,1,2005,1],["raj--campamento-lazlo","Raj",39,39,1,2005,1],["clam--campamento-lazlo","Clam",39,39,1,2005,1],["ben-tennyson--ben-10","Ben Tennyson",40,40,1,2005,1],["gwen-tennyson--ben-10","Gwen Tennyson",40,40,1,2005,1],["kevin-levin--ben-10","Kevin Levin",40,40,1,2005,1],["max-tennyson--ben-10","Max Tennyson",40,40,1,2005,1],["vilgax--ben-10","Vilgax",40,40,1,2005,1],["rex-salazar--generador-rex","Rex Salazar",41,41,1,2010,1],["zak-saturday--los-sabados-secretos","Zak Saturday",42,42,1,2008,1],["martin-mystery--martin-mystery","Martin Mystery",43,43,1,2003,1],["zim--invasor-zim","Zim",44,44,1,2001,1],["gir--invasor-zim","GIR",44,44,1,2001,1],["dib--invasor-zim","Dib",44,44,1,2001,1],["gaz--invasor-zim","Gaz",44,44,1,2001,1],["robot-jones--whatever-happened-to-robot-jones","Robot Jones",45,45,1,2002,1],["sheep--sheep-en-la-gran-ciudad","Sheep",46,46,1,2000,1],["coop--megas-xlr","Coop",47,47,1,2004,1],["jamie--megas-xlr","Jamie",47,47,1,2004,1],["kiva--megas-xlr","Kiva",47,47,1,2004,1],["juniper-lee--la-vida-y-obra-de-juniper-lee","Juniper Lee",48,48,1,2005,1],["ami--hi-hi-puffy-amiyumi","Ami",49,49,1,2004,1],["yumi--hi-hi-puffy-amiyumi","Yumi",49,49,1,2004,1],["robotboy--robotboy","Robotboy",50,50,1,2005,1],["ilana--titan-sim-bionico","Ilana",51,51,1,2010,1],["lance--titan-sim-bionico","Lance",51,51,1,2010,1],["octus--titan-sim-bionico","Octus",51,51,1,2010,1],["bob-esponja--bob-esponja","Bob Esponja",52,52,2,1999,1],["patricio-estrella--bob-esponja","Patricio Estrella",52,52,2,1999,1],["calamardo--bob-esponja","Calamardo",52,52,2,1999,1],["don-cangrejo--bob-esponja","Don Cangrejo",52,52,2,1999,1],["arenita--bob-esponja","Arenita",52,52,2,1999,1],["plankton--bob-esponja","Plankton",52,52,2,1999,1],["karen--bob-esponja","Karen",52,52,2,1999,1],["gary--bob-esponja","Gary",52,52,2,1999,1],["perla--bob-esponja","Perla",52,52,2,1999,1],["larry--bob-esponja","Larry",52,52,2,1999,1],["tommy-pickles--rugrats","Tommy Pickles",53,53,2,1991,1],["carlitos-finster--rugrats","Carlitos Finster",53,53,2,1991,1],["angelica-pickles--rugrats","Angélica Pickles",53,53,2,1991,1],["fili--rugrats","Fili",53,53,2,1991,1],["lili--rugrats","Lili",53,53,2,1991,1],["dil-pickles--rugrats","Dil Pickles",53,53,2,1991,1],["susie-carmichael--rugrats","Susie Carmichael",53,53,2,1991,1],["kimi--rugrats","Kimi",53,53,2,1991,1],["arnold--hey-arnold","Arnold",54,54,2,1996,1],["gerald--hey-arnold","Gerald",54,54,2,1996,1],["helga--hey-arnold","Helga",54,54,2,1996,1],["phoebe--hey-arnold","Phoebe",54,54,2,1996,1],["harold--hey-arnold","Harold",54,54,2,1996,1],["stinky--hey-arnold","Stinky",54,54,2,1996,1],["sid--hey-arnold","Sid",54,54,2,1996,1],["oskar--hey-arnold","Oskar",54,54,2,1996,1],["abuelo-phil--hey-arnold","Abuelo Phil",54,54,2,1996,1],["abuela-gertie--hey-arnold","Abuela Gertie",54,54,2,1996,1],["timmy-turner--los-padrinos-magicos","Timmy Turner",55,55,2,2001,1],["cosmo--los-padrinos-magicos","Cosmo",55,55,2,2001,1],["wanda--los-padrinos-magicos","Wanda",55,55,2,2001,1],["poof--los-padrinos-magicos","Poof",55,55,2,2001,1],["jorgen-von-strangle--los-padrinos-magicos","Jorgen Von Strangle",55,55,2,2001,1],["vicky--los-padrinos-magicos","Vicky",55,55,2,2001,1],["crocker--los-padrinos-magicos","Crocker",55,55,2,2001,1],["remy-buxaplenty--los-padrinos-magicos","Remy Buxaplenty",55,55,2,2001,1],["jimmy-neutron--las-aventuras-de-jimmy-neutron","Jimmy Neutrón",56,56,2,2001,1],["carl-wheezer--las-aventuras-de-jimmy-neutron","Carl Wheezer",56,56,2,2001,1],["sheen-estevez--las-aventuras-de-jimmy-neutron","Sheen Estevez",56,56,2,2001,1],["cindy-vortex--las-aventuras-de-jimmy-neutron","Cindy Vortex",56,56,2,2001,1],["libby--las-aventuras-de-jimmy-neutron","Libby",56,56,2,2001,1],["goddard--las-aventuras-de-jimmy-neutron","Goddard",56,56,2,2001,1],["profesor-calamitous--las-aventuras-de-jimmy-neutron","Profesor Calamitous",56,56,2,2001,1],["danny-fenton--danny-phantom","Danny Fenton",57,57,2,2004,1],["sam-manson--danny-phantom","Sam Manson",57,57,2,2004,1],["tucker-foley--danny-phantom","Tucker Foley",57,57,2,2004,1],["jazz-fenton--danny-phantom","Jazz Fenton",57,57,2,2004,1],["vlad-plasmius--danny-phantom","Vlad Plasmius",57,57,2,2004,1],["skulker--danny-phantom","Skulker",57,57,2,2004,1],["ember-mclain--danny-phantom","Ember McLain",57,57,2,2004,1],["aang--avatar","Aang",58,58,2,2005,1],["katara--avatar","Katara",58,58,2,2005,1],["sokka--avatar","Sokka",58,58,2,2005,1],["toph--avatar","Toph",58,58,2,2005,1],["zuko--avatar","Zuko",58,58,2,2005,1],["iroh--avatar","Iroh",58,58,2,2005,1],["azula--avatar","Azula",58,58,2,2005,1],["appa--avatar","Appa",58,58,2,2005,1],["momo--avatar","Momo",58,58,2,2005,1],["ozai--avatar","Ozai",58,58,2,2005,1],["korra--avatar","Korra",59,58,2,2012,1],["asami--avatar","Asami",59,58,2,2012,1],["mako--avatar","Mako",59,58,2,2012,1],["bolin--avatar","Bolin",59,58,2,2012,1],["tenzin--avatar","Tenzin",59,58,2,2012,1],["lin-beifong--avatar","Lin Beifong",59,58,2,2012,1],["amon--avatar","Amon",59,58,2,2012,1],["zaheer--avatar","Zaheer",59,58,2,2014,1],["manny-rivera--el-tigre-las-aventuras-de-manny-rivera","Manny Rivera",60,59,2,2007,1],["frida-suarez--el-tigre-las-aventuras-de-manny-rivera","Frida Suárez",60,59,2,2007,1],["granpapi--el-tigre-las-aventuras-de-manny-rivera","Granpapi",60,59,2,2007,1],["otto-rocket--rocket-power","Otto Rocket",61,60,2,1999,1],["reggie-rocket--rocket-power","Reggie Rocket",61,60,2,1999,1],["twister-rodriguez--rocket-power","Twister Rodriguez",61,60,2,1999,1],["sam-dullard--rocket-power","Sam Dullard",61,60,2,1999,1],["cat--catdog","Cat",62,61,2,1998,1],["dog--catdog","Dog",62,61,2,1998,1],["ren--ren-y-stimpy","Ren",63,62,2,1991,1],["stimpy--ren-y-stimpy","Stimpy",63,62,2,1991,1],["rocko--la-vida-moderna-de-rocko","Rocko",64,63,2,1993,1],["heffer--la-vida-moderna-de-rocko","Heffer",64,63,2,1993,1],["filburt--la-vida-moderna-de-rocko","Filburt",64,63,2,1993,1],["eliza-thornberry--los-thornberrys","Eliza Thornberry",65,64,2,1998,1],["debbie-thornberry--los-thornberrys","Debbie Thornberry",65,64,2,1998,1],["nigel-thornberry--los-thornberrys","Nigel Thornberry",65,64,2,1998,1],["donnie-thornberry--los-thornberrys","Donnie Thornberry",65,64,2,1998,1],["daggett--los-castores-cascarrabias","Daggett",66,65,2,1997,1],["norbert--los-castores-cascarrabias","Norbert",66,65,2,1997,1],["ginger--as-told-by-ginger","Ginger",67,66,2,2000,1],["dodie--as-told-by-ginger","Dodie",67,66,2,2000,1],["macie--as-told-by-ginger","Macie",67,66,2,2000,1],["courtney--as-told-by-ginger","Courtney",67,66,2,2000,1],["dudley-puppy--t-u-f-f-puppy","Dudley Puppy",68,67,2,2010,1],["kitty-katswell--t-u-f-f-puppy","Kitty Katswell",68,67,2,2010,1],["fanboy--fanboy-y-chum-chum","Fanboy",69,68,2,2009,1],["chum-chum--fanboy-y-chum-chum","Chum Chum",69,68,2,2009,1],["harvey--harvey-beaks","Harvey",70,69,2,2015,1],["sanjay--sanjay-y-craig","Sanjay",71,70,2,2013,1],["craig--sanjay-y-craig","Craig",71,70,2,2013,1],["leonardo--tortugas-ninja","Leonardo",72,71,2,1984,1],["rafael--tortugas-ninja","Rafael",72,71,2,1984,1],["donatello--tortugas-ninja","Donatello",72,71,2,1984,1],["miguel-angel--tortugas-ninja","Miguel Ángel",72,71,2,1984,1],["kim-possible--kim-possible","Kim Possible",73,72,3,2002,1],["ron-stoppable--kim-possible","Ron Stoppable",73,72,3,2002,1],["rufus--kim-possible","Rufus",73,72,3,2002,1],["shego--kim-possible","Shego",73,72,3,2002,1],["dr-drakken--kim-possible","Dr. Drakken",73,72,3,2002,1],["wade--kim-possible","Wade",73,72,3,2002,1],["monique--kim-possible","Monique",73,72,3,2002,1],["phineas-flynn--phineas-y-ferb","Phineas Flynn",74,73,3,2007,1],["ferb-fletcher--phineas-y-ferb","Ferb Fletcher",74,73,3,2007,1],["candace-flynn--phineas-y-ferb","Candace Flynn",74,73,3,2007,1],["perry-el-ornitorrinco--phineas-y-ferb","Perry el Ornitorrinco",74,73,3,2007,1],["dr-doofenshmirtz--phineas-y-ferb","Dr. Doofenshmirtz",74,73,3,2007,1],["isabella-garcia-shapiro--phineas-y-ferb","Isabella Garcia-Shapiro",74,73,3,2007,1],["baljeet--phineas-y-ferb","Baljeet",74,73,3,2007,1],["buford--phineas-y-ferb","Buford",74,73,3,2007,1],["vanessa-doofenshmirtz--phineas-y-ferb","Vanessa Doofenshmirtz",74,73,3,2007,1],["jake-long--jake-long-dragon-occidental","Jake Long",75,74,3,2005,1],["rose--jake-long-dragon-occidental","Rose",75,74,3,2005,1],["fu-dog--jake-long-dragon-occidental","Fu Dog",75,74,3,2005,1],["trixie--jake-long-dragon-occidental","Trixie",75,74,3,2005,1],["spud--jake-long-dragon-occidental","Spud",75,74,3,2005,1],["profesor-rotwood--jake-long-dragon-occidental","Profesor Rotwood",75,74,3,2005,1],["lilo--lilo-stitch","Lilo",76,75,3,2002,8],["stitch--lilo-stitch","Stitch",76,75,3,2002,8],["nani--lilo-stitch","Nani",76,75,3,2002,8],["jumba--lilo-stitch","Jumba",76,75,3,2002,8],["pleakley--lilo-stitch","Pleakley",76,75,3,2002,8],["gantu--lilo-stitch","Gantu",76,75,3,2002,8],["angel--lilo-stitch","Angel",76,75,3,2002,8],["t-j-detweiler--recreo","T.J. Detweiler",77,76,3,1997,1],["spinelli--recreo","Spinelli",77,76,3,1997,1],["gretchen--recreo","Gretchen",77,76,3,1997,1],["mikey--recreo","Mikey",77,76,3,1997,1],["vince--recreo","Vince",77,76,3,1997,1],["gus--recreo","Gus",77,76,3,1997,1],["randall--recreo","Randall",77,76,3,1997,1],["kuzco--las-locuras-del-emperador","Kuzco",78,77,3,2000,9],["kronk--las-locuras-del-emperador","Kronk",78,77,3,2000,9],["yzma--las-locuras-del-emperador","Yzma",78,77,3,2000,9],["penny-proud--la-familia-proud","Penny Proud",79,78,3,2001,1],["dijonay--la-familia-proud","Dijonay",79,78,3,2001,1],["sticky--la-familia-proud","Sticky",79,78,3,2001,1],["suga-mama--la-familia-proud","Suga Mama",79,78,3,2001,1],["brandy--brandy-y-el-sr-bigotes","Brandy",80,79,3,2004,1],["sr-bigotes--brandy-y-el-sr-bigotes","Sr. Bigotes",80,79,3,2004,1],["dave--dave-el-barbaro","Dave",81,80,3,2004,1],["manny--manny-a-la-obra","Manny",82,81,3,2006,1],["max-steel--max-steel","Max Steel",83,82,3,2000,1],["tripp--los-misterios-de-moville","Tripp",84,83,3,2002,1],["kitty--los-misterios-de-moville","Kitty",84,83,3,2002,1],["max--los-misterios-de-moville","Max",84,83,3,2002,1],["pucca--pucca","Pucca",85,84,3,2006,1],["ikki--medabots","Ikki",86,85,3,1999,2],["metabee--medabots","Metabee",86,85,3,1999,2],["tyson-granger--beyblade","Tyson Granger",87,86,3,2001,2],["kai-hiwatari--beyblade","Kai Hiwatari",87,86,3,2001,2],["ray-kon--beyblade","Ray Kon",87,86,3,2001,2],["max-tate--beyblade","Max Tate",87,86,3,2001,2],["kenny--beyblade","Kenny",87,86,3,2001,2],["genki--monster-rancher","Genki",88,87,3,1999,2],["mocchi--monster-rancher","Mocchi",88,87,3,1999,2],["suezo--monster-rancher","Suezo",88,87,3,1999,2],["tom--chaotic","Tom",89,88,3,2006,1],["kaz--chaotic","Kaz",89,88,3,2006,1],["peyton--chaotic","Peyton",89,88,3,2006,1],["sarah--chaotic","Sarah",89,88,3,2006,1],["tommy-oliver--power-rangers","Tommy Oliver",90,89,3,1993,16],["jason-lee-scott--power-rangers","Jason Lee Scott",91,89,3,1993,16],["goku--dragon-ball","Goku",92,90,4,1984,2],["vegeta--dragon-ball","Vegeta",92,90,4,1984,2],["gohan--dragon-ball","Gohan",92,90,4,1984,2],["trunks--dragon-ball","Trunks",92,90,4,1984,2],["goten--dragon-ball","Goten",92,90,4,1984,2],["piccolo--dragon-ball","Piccolo",92,90,4,1984,2],["krilin--dragon-ball","Krilin",92,90,4,1984,2],["bulma--dragon-ball","Bulma",92,90,4,1984,2],["androide-18--dragon-ball","Androide 18",92,90,4,1984,2],["cell--dragon-ball","Cell",92,90,4,1984,2],["freezer--dragon-ball","Freezer",92,90,4,1984,2],["majin-buu--dragon-ball","Majin Buu",92,90,4,1984,2],["broly--dragon-ball","Broly",92,90,4,1993,2],["bills--dragon-ball","Bills",93,90,4,2013,2],["whis--dragon-ball","Whis",93,90,4,2013,2],["naruto-uzumaki--naruto","Naruto Uzumaki",94,91,4,1999,2],["sasuke-uchiha--naruto","Sasuke Uchiha",94,91,4,1999,2],["sakura-haruno--naruto","Sakura Haruno",94,91,4,1999,2],["kakashi-hatake--naruto","Kakashi Hatake",94,91,4,1999,2],["itachi-uchiha--naruto","Itachi Uchiha",94,91,4,1999,2],["gaara--naruto","Gaara",94,91,4,1999,2],["rock-lee--naruto","Rock Lee",94,91,4,1999,2],["neji-hyuga--naruto","Neji Hyuga",94,91,4,1999,2],["hinata-hyuga--naruto","Hinata Hyuga",94,91,4,1999,2],["shikamaru-nara--naruto","Shikamaru Nara",94,91,4,1999,2],["jiraiya--naruto","Jiraiya",94,91,4,1999,2],["orochimaru--naruto","Orochimaru",94,91,4,1999,2],["tsunade--naruto","Tsunade",94,91,4,1999,2],["madara-uchiha--naruto","Madara Uchiha",95,91,4,2007,2],["pain--naruto","Pain",95,91,4,2007,2],["obito-uchiha--naruto","Obito Uchiha",95,91,4,2007,2],["monkey-d-luffy--one-piece","Monkey D. Luffy",96,92,4,1997,2],["roronoa-zoro--one-piece","Roronoa Zoro",96,92,4,1997,2],["nami--one-piece","Nami",96,92,4,1997,2],["sanji--one-piece","Sanji",96,92,4,1997,2],["usopp--one-piece","Usopp",96,92,4,1997,2],["tony-tony-chopper--one-piece","Tony Tony Chopper",96,92,4,1997,2],["nico-robin--one-piece","Nico Robin",96,92,4,1997,2],["franky--one-piece","Franky",96,92,4,1997,2],["brook--one-piece","Brook",96,92,4,1997,2],["jinbe--one-piece","Jinbe",96,92,4,1997,2],["shanks--one-piece","Shanks",96,92,4,1997,2],["portgas-d-ace--one-piece","Portgas D. Ace",96,92,4,1997,2],["trafalgar-law--one-piece","Trafalgar Law",96,92,4,1997,2],["boa-hancock--one-piece","Boa Hancock",96,92,4,1997,2],["doflamingo--one-piece","Doflamingo",96,92,4,1997,2],["ichigo-kurosaki--bleach","Ichigo Kurosaki",97,93,4,2001,2],["rukia-kuchiki--bleach","Rukia Kuchiki",97,93,4,2001,2],["orihime-inoue--bleach","Orihime Inoue",97,93,4,2001,2],["uryu-ishida--bleach","Uryu Ishida",97,93,4,2001,2],["renji-abarai--bleach","Renji Abarai",97,93,4,2001,2],["byakuya-kuchiki--bleach","Byakuya Kuchiki",97,93,4,2001,2],["toshiro-hitsugaya--bleach","Toshiro Hitsugaya",97,93,4,2001,2],["kenpachi-zaraki--bleach","Kenpachi Zaraki",97,93,4,2001,2],["sosuke-aizen--bleach","Sosuke Aizen",97,93,4,2001,2],["yoruichi-shihouin--bleach","Yoruichi Shihouin",97,93,4,2001,2],["light-yagami--death-note","Light Yagami",98,94,4,2003,2],["l--death-note","L",98,94,4,2003,2],["ryuk--death-note","Ryuk",98,94,4,2003,2],["misa-amane--death-note","Misa Amane",98,94,4,2003,2],["near--death-note","Near",98,94,4,2003,2],["mello--death-note","Mello",98,94,4,2003,2],["inuyasha--inuyasha","Inuyasha",99,95,4,1996,2],["kagome-higurashi--inuyasha","Kagome Higurashi",99,95,4,1996,2],["sesshomaru--inuyasha","Sesshomaru",99,95,4,1996,2],["kikyo--inuyasha","Kikyo",99,95,4,1996,2],["sango--inuyasha","Sango",99,95,4,1996,2],["miroku--inuyasha","Miroku",99,95,4,1996,2],["shippo--inuyasha","Shippo",99,95,4,1996,2],["naraku--inuyasha","Naraku",99,95,4,1996,2],["edward-elric--fullmetal-alchemist","Edward Elric",100,96,4,2001,2],["alphonse-elric--fullmetal-alchemist","Alphonse Elric",100,96,4,2001,2],["roy-mustang--fullmetal-alchemist","Roy Mustang",100,96,4,2001,2],["lelouch-lamperouge--code-geass","Lelouch Lamperouge",101,97,4,2006,2],["c-c--code-geass","C.C.",101,97,4,2006,2],["spike-spiegel--cowboy-bebop","Spike Spiegel",102,98,4,1998,2],["faye-valentine--cowboy-bebop","Faye Valentine",102,98,4,1998,2],["vash--trigun","Vash",103,99,4,1995,2],["kenshin-himura--samurai-x-rurouni-kenshin","Kenshin Himura",104,100,4,1994,2],["sakura-kinomoto--sakura-card-captors","Sakura Kinomoto",105,101,4,1996,2],["syaoran-li--sakura-card-captors","Syaoran Li",105,101,4,1996,2],["usagi-tsukino--sailor-moon","Usagi Tsukino",106,102,4,1991,2],["rei-hino--sailor-moon","Rei Hino",106,102,4,1991,2],["yugi-muto--yu-gi-oh","Yugi Muto",107,103,4,1996,2],["seto-kaiba--yu-gi-oh","Seto Kaiba",107,103,4,1996,2],["joey-wheeler--yu-gi-oh","Joey Wheeler",107,103,4,1996,2],["jaden-yuki--yu-gi-oh","Jaden Yuki",108,103,4,2004,2],["yusei-fudo--yu-gi-oh","Yusei Fudo",109,103,4,2008,2],["hamtaro--hamtaro","Hamtaro",110,104,4,1997,2],["kero--sakura-card-captors","Kero",105,101,4,1996,2],["kira-yamato--gundam-seed","Kira Yamato",111,105,4,2002,2],["simon--gurren-lagann","Simon",112,106,4,2007,2],["haruhi-suzumiya--la-melancolia-de-haruhi-suzumiya","Haruhi Suzumiya",113,107,4,2003,2],["lucy--elfen-lied","Lucy",114,108,4,2002,2],["maka-albarn--soul-eater","Maka Albarn",115,109,4,2004,2],["soul-evans--soul-eater","Soul Evans",115,109,4,2004,2],["gintoki-sakata--gintama","Gintoki Sakata",116,110,4,2003,2],["holo--spice-and-wolf","Holo",117,111,4,2006,2],["haruko-haruhara--flcl","Haruko Haruhara",118,112,4,2000,2],["yoko-littner--gurren-lagann","Yoko Littner",112,106,4,2007,2],["eren-yeager--attack-on-titan","Eren Yeager",119,113,5,2009,2],["mikasa-ackerman--attack-on-titan","Mikasa Ackerman",119,113,5,2009,2],["armin-arlert--attack-on-titan","Armin Arlert",119,113,5,2009,2],["levi-ackerman--attack-on-titan","Levi Ackerman",119,113,5,2009,2],["erwin-smith--attack-on-titan","Erwin Smith",119,113,5,2009,2],["hange-zoe--attack-on-titan","Hange Zoe",119,113,5,2009,2],["reiner-braun--attack-on-titan","Reiner Braun",119,113,5,2009,2],["annie-leonhart--attack-on-titan","Annie Leonhart",119,113,5,2009,2],["izuku-midoriya--my-hero-academia","Izuku Midoriya",120,114,5,2014,2],["katsuki-bakugo--my-hero-academia","Katsuki Bakugo",120,114,5,2014,2],["shoto-todoroki--my-hero-academia","Shoto Todoroki",120,114,5,2014,2],["ochaco-uraraka--my-hero-academia","Ochaco Uraraka",120,114,5,2014,2],["all-might--my-hero-academia","All Might",120,114,5,2014,2],["endeavor--my-hero-academia","Endeavor",120,114,5,2014,2],["dabi--my-hero-academia","Dabi",120,114,5,2014,2],["himiko-toga--my-hero-academia","Himiko Toga",120,114,5,2014,2],["tomura-shigaraki--my-hero-academia","Tomura Shigaraki",120,114,5,2014,2],["tanjiro-kamado--demon-slayer","Tanjiro Kamado",121,115,5,2016,2],["nezuko-kamado--demon-slayer","Nezuko Kamado",121,115,5,2016,2],["zenitsu-agatsuma--demon-slayer","Zenitsu Agatsuma",121,115,5,2016,2],["inosuke-hashibira--demon-slayer","Inosuke Hashibira",121,115,5,2016,2],["giyu-tomioka--demon-slayer","Giyu Tomioka",121,115,5,2016,2],["shinobu-kocho--demon-slayer","Shinobu Kocho",121,115,5,2016,2],["kyojuro-rengoku--demon-slayer","Kyojuro Rengoku",121,115,5,2016,2],["mitsuri-kanroji--demon-slayer","Mitsuri Kanroji",121,115,5,2016,2],["muichiro-tokito--demon-slayer","Muichiro Tokito",121,115,5,2016,2],["muzan-kibutsuji--demon-slayer","Muzan Kibutsuji",121,115,5,2016,2],["yuji-itadori--jujutsu-kaisen","Yuji Itadori",122,116,5,2018,2],["megumi-fushiguro--jujutsu-kaisen","Megumi Fushiguro",122,116,5,2018,2],["nobara-kugisaki--jujutsu-kaisen","Nobara Kugisaki",122,116,5,2018,2],["satoru-gojo--jujutsu-kaisen","Satoru Gojo",122,116,5,2018,2],["suguru-geto--jujutsu-kaisen","Suguru Geto",122,116,5,2018,2],["ryomen-sukuna--jujutsu-kaisen","Ryomen Sukuna",122,116,5,2018,2],["toji-fushiguro--jujutsu-kaisen","Toji Fushiguro",122,116,5,2018,2],["maki-zenin--jujutsu-kaisen","Maki Zenin",122,116,5,2018,2],["denji--chainsaw-man","Denji",123,117,5,2018,2],["power--chainsaw-man","Power",123,117,5,2018,2],["makima--chainsaw-man","Makima",123,117,5,2018,2],["aki-hayakawa--chainsaw-man","Aki Hayakawa",123,117,5,2018,2],["kobeni--chainsaw-man","Kobeni",123,117,5,2018,2],["reze--chainsaw-man","Reze",123,117,5,2018,2],["pochita--chainsaw-man","Pochita",123,117,5,2018,2],["saitama--one-punch-man","Saitama",124,118,5,2009,2],["genos--one-punch-man","Genos",124,118,5,2009,2],["mob--mob-psycho-100","Mob",125,119,5,2012,2],["shigeo-kageyama--mob-psycho-100","Shigeo Kageyama",125,119,5,2012,2],["rimuru-tempest--that-time-i-got-reincarnated-as-a-slime","Rimuru Tempest",126,120,5,2013,2],["subaru-natsuki--re-zero","Subaru Natsuki",127,121,5,2012,2],["emilia--re-zero","Emilia",127,121,5,2012,2],["rem--re-zero","Rem",127,121,5,2012,2],["ram--re-zero","Ram",127,121,5,2012,2],["kazuma-satou--konosuba","Kazuma Satou",128,122,5,2012,2],["aqua--konosuba","Aqua",128,122,5,2012,2],["megumin--konosuba","Megumin",128,122,5,2012,2],["rudeus-greyrat--mushoku-tensei","Rudeus Greyrat",129,123,5,2012,2],["anya-forger--spy-x-family","Anya Forger",130,124,5,2019,2],["loid-forger--spy-x-family","Loid Forger",130,124,5,2019,2],["yor-forger--spy-x-family","Yor Forger",130,124,5,2019,2],["bond-forger--spy-x-family","Bond Forger",130,124,5,2019,2],["frieren--frieren-beyond-journey-s-end","Frieren",131,125,5,2020,2],["fern--frieren-beyond-journey-s-end","Fern",131,125,5,2020,2],["stark--frieren-beyond-journey-s-end","Stark",131,125,5,2020,2],["maomao--the-apothecary-diaries","Maomao",132,126,5,2011,2],["jinshi--the-apothecary-diaries","Jinshi",132,126,5,2011,2],["bocchi--bocchi-the-rock","Bocchi",133,127,5,2018,2],["marin-kitagawa--my-dress-up-darling","Marin Kitagawa",134,128,5,2018,2],["aqua-hoshino--oshi-no-ko","Aqua Hoshino",135,129,5,2020,2],["ruby-hoshino--oshi-no-ko","Ruby Hoshino",135,129,5,2020,2],["ai-hoshino--oshi-no-ko","Ai Hoshino",135,129,5,2020,2],["kana-arima--oshi-no-ko","Kana Arima",135,129,5,2020,2],["sung-jinwoo--solo-leveling","Sung Jinwoo",136,130,5,2016,2],["cha-hae-in--solo-leveling","Cha Hae-In",136,130,5,2016,2],["kafka-hibino--kaiju-no-8","Kafka Hibino",137,131,5,2020,2],["mina-ashiro--kaiju-no-8","Mina Ashiro",137,131,5,2020,2],["gabimaru--hell-s-paradise","Gabimaru",138,132,5,2018,2],["thorfinn--vinland-saga","Thorfinn",139,133,5,2005,2],["askeladd--vinland-saga","Askeladd",139,133,5,2005,2],["senku-ishigami--dr-stone","Senku Ishigami",140,134,5,2017,2],["bojji--ranking-of-kings","Bojji",141,135,5,2017,2],["momo-ayase--dandadan","Momo Ayase",142,136,5,2021,2],["ken-takakura-okarun--dandadan","Ken Takakura (Okarun)",142,136,5,2021,2],["turbo-abuela--dandadan","Turbo Abuela",142,136,5,2021,2],["laios--delicious-in-dungeon","Laios",143,137,5,2014,2],["marcille--delicious-in-dungeon","Marcille",143,137,5,2014,2],["mario--super-mario","Mario",144,138,6,1981,4],["luigi--super-mario","Luigi",144,138,6,1983,4],["peach--super-mario","Peach",144,138,6,1985,4],["daisy--super-mario","Daisy",144,138,6,1989,4],["rosalina--super-mario","Rosalina",145,138,6,2007,4],["bowser--super-mario","Bowser",144,138,6,1985,4],["bowser-jr--super-mario","Bowser Jr.",144,138,6,2002,4],["yoshi--super-mario","Yoshi",146,138,6,1990,4],["toad--super-mario","Toad",144,138,6,1985,4],["wario--super-mario","Wario",147,138,6,1992,4],["waluigi--super-mario","Waluigi",148,138,6,2000,4],["donkey-kong--super-mario","Donkey Kong",149,138,6,1981,4],["diddy-kong--super-mario","Diddy Kong",150,138,6,1994,4],["birdo--super-mario","Birdo",144,138,6,1987,4],["king-boo--super-mario","King Boo",151,138,6,2001,4],["boo--super-mario","Boo",144,138,6,1985,4],["kamek--super-mario","Kamek",152,138,6,1995,4],["goomba--super-mario","Goomba",144,138,6,1985,4],["shy-guy--super-mario","Shy Guy",144,138,6,1985,4],["pauline--super-mario","Pauline",153,138,6,1981,4],["link--the-legend-of-zelda","Link",154,139,6,1986,4],["zelda--the-legend-of-zelda","Zelda",154,139,6,1986,4],["ganondorf--the-legend-of-zelda","Ganondorf",154,139,6,1986,4],["ganon--the-legend-of-zelda","Ganon",154,139,6,1986,4],["epona--the-legend-of-zelda","Epona",154,139,6,1986,4],["navi--the-legend-of-zelda","Navi",155,139,6,1998,4],["midna--the-legend-of-zelda","Midna",156,139,6,2006,4],["tingle--the-legend-of-zelda","Tingle",154,139,6,1986,4],["skull-kid--the-legend-of-zelda","Skull Kid",157,139,6,2000,4],["sheik--the-legend-of-zelda","Sheik",155,139,6,1998,4],["impa--the-legend-of-zelda","Impa",154,139,6,1986,4],["darunia--the-legend-of-zelda","Darunia",155,139,6,1998,4],["saria--the-legend-of-zelda","Saria",155,139,6,1998,4],["ruto--the-legend-of-zelda","Ruto",155,139,6,1998,4],["fi--the-legend-of-zelda","Fi",158,139,6,2011,4],["groose--the-legend-of-zelda","Groose",158,139,6,2011,4],["sidon--the-legend-of-zelda","Sidon",159,139,6,2017,4],["urbosa--the-legend-of-zelda","Urbosa",159,139,6,2017,4],["revali--the-legend-of-zelda","Revali",159,139,6,2017,4],["mipha--the-legend-of-zelda","Mipha",159,139,6,2017,4],["rauru--the-legend-of-zelda","Rauru",160,139,6,2023,4],["pikachu--pokemon","Pikachu",161,140,6,1996,4],["eevee--pokemon","Eevee",161,140,6,1996,4],["vaporeon--pokemon","Vaporeon",161,140,6,1996,4],["umbreon--pokemon","Umbreon",161,140,6,1999,4],["espeon--pokemon","Espeon",161,140,6,1999,4],["lucario--pokemon","Lucario",161,140,6,2006,4],["riolu--pokemon","Riolu",161,140,6,2006,4],["charizard--pokemon","Charizard",161,140,6,1996,4],["blastoise--pokemon","Blastoise",161,140,6,1996,4],["venusaur--pokemon","Venusaur",161,140,6,1996,4],["mewtwo--pokemon","Mewtwo",161,140,6,1996,4],["mew--pokemon","Mew",161,140,6,1996,4],["gengar--pokemon","Gengar",161,140,6,1996,4],["gardevoir--pokemon","Gardevoir",161,140,6,2002,4],["garchomp--pokemon","Garchomp",161,140,6,2006,4],["greninja--pokemon","Greninja",161,140,6,2013,4],["arcanine--pokemon","Arcanine",161,140,6,1996,4],["dragonite--pokemon","Dragonite",161,140,6,1996,4],["rayquaza--pokemon","Rayquaza",161,140,6,2002,4],["lugia--pokemon","Lugia",161,140,6,1999,4],["ho-oh--pokemon","Ho-Oh",161,140,6,1999,4],["celebi--pokemon","Celebi",161,140,6,1999,4],["jirachi--pokemon","Jirachi",161,140,6,2002,4],["zoroark--pokemon","Zoroark",161,140,6,2010,4],["sylveon--pokemon","Sylveon",161,140,6,2013,4],["fuecoco--pokemon","Fuecoco",161,140,6,2022,4],["sprigatito--pokemon","Sprigatito",161,140,6,2022,4],["quaxly--pokemon","Quaxly",161,140,6,2022,4],["meowscarada--pokemon","Meowscarada",161,140,6,2022,4],["samus-aran--metroid","Samus Aran",162,141,6,1986,4],["ridley--metroid","Ridley",162,141,6,1986,4],["mother-brain--metroid","Mother Brain",162,141,6,1986,4],["dark-samus--metroid","Dark Samus",163,141,6,2002,4],["sylux--metroid","Sylux",163,141,6,2002,4],["kraid--metroid","Kraid",162,141,6,1986,4],["raven-beak--metroid","Raven Beak",164,141,6,2021,4],["spyro--spyro","Spyro",165,142,6,1998,4],["sparx--spyro","Sparx",165,142,6,1998,4],["cynder--spyro","Cynder",166,142,6,2006,4],["hunter--spyro","Hunter",165,142,6,1998,4],["bianca--spyro","Bianca",165,142,6,1998,4],["elora--spyro","Elora",167,142,6,1999,4],["moneybags--spyro","Moneybags",165,142,6,1998,4],["ripto--spyro","Ripto",167,142,6,1999,4],["malefor--spyro","Malefor",166,142,6,2006,4],["kirby--kirby","Kirby",168,143,6,1992,4],["meta-knight--kirby","Meta Knight",168,143,6,1992,4],["king-dedede--kirby","King Dedede",168,143,6,1992,4],["bandana-waddle-dee--kirby","Bandana Waddle Dee",168,143,6,1992,4],["marx--kirby","Marx",169,143,6,1996,4],["magolor--kirby","Magolor",170,143,6,2011,4],["dark-matter--kirby","Dark Matter",168,143,6,1992,4],["fox-mccloud--star-fox","Fox McCloud",171,144,6,1993,4],["falco-lombardi--star-fox","Falco Lombardi",171,144,6,1993,4],["captain-falcon--f-zero","Captain Falcon",172,145,6,1990,4],["olimar--pikmin","Olimar",173,146,6,2001,4],["isabelle--animal-crossing","Isabelle",174,147,6,2001,4],["tom-nook--animal-crossing","Tom Nook",174,147,6,2001,4],["villager--animal-crossing","Villager",174,147,6,2001,4],["inkling--splatoon","Inkling",175,148,6,2015,4],["shulk--xenoblade-chronicles","Shulk",176,149,6,2010,4],["pyra--xenoblade-chronicles","Pyra",177,149,6,2017,4],["mythra--xenoblade-chronicles","Mythra",177,149,6,2017,4],["noah--xenoblade-chronicles","Noah",178,149,6,2022,4],["ness--earthbound-mother","Ness",179,150,6,1994,4],["lucas--earthbound-mother","Lucas",180,150,6,2006,4],["pit--kid-icarus","Pit",181,151,6,1986,4],["dark-pit--kid-icarus","Dark Pit",181,151,6,1986,4],["sonic--sonic-the-hedgehog","Sonic",182,152,7,1991,4],["tails--sonic-the-hedgehog","Tails",182,152,7,1992,4],["knuckles--sonic-the-hedgehog","Knuckles",182,152,7,1994,4],["amy-rose--sonic-the-hedgehog","Amy Rose",182,152,7,1993,4],["shadow--sonic-the-hedgehog","Shadow",182,152,7,2001,4],["dr-eggman--sonic-the-hedgehog","Dr. Eggman",182,152,7,1991,4],["rouge--sonic-the-hedgehog","Rouge",182,152,7,2001,4],["silver--sonic-the-hedgehog","Silver",182,152,7,2006,4],["blaze--sonic-the-hedgehog","Blaze",182,152,7,2005,4],["metal-sonic--sonic-the-hedgehog","Metal Sonic",182,152,7,1993,4],["cream--sonic-the-hedgehog","Cream",182,152,7,2003,4],["big-the-cat--sonic-the-hedgehog","Big the Cat",182,152,7,1998,4],["espio--sonic-the-hedgehog","Espio",182,152,7,1991,4],["vector--sonic-the-hedgehog","Vector",182,152,7,1991,4],["charmy--sonic-the-hedgehog","Charmy",182,152,7,1991,4],["crash--crash-bandicoot","Crash",183,153,7,1996,4],["coco--crash-bandicoot","Coco",183,153,7,1996,4],["dr-neo-cortex--crash-bandicoot","Dr. Neo Cortex",183,153,7,1996,4],["aku-aku--crash-bandicoot","Aku Aku",183,153,7,1996,4],["uka-uka--crash-bandicoot","Uka Uka",183,153,7,1996,4],["tawna--crash-bandicoot","Tawna",183,153,7,1996,4],["dingodile--crash-bandicoot","Dingodile",183,153,7,1996,4],["n-gin--crash-bandicoot","N. Gin",183,153,7,1996,4],["tiny-tiger--crash-bandicoot","Tiny Tiger",183,153,7,1996,4],["crunch--crash-bandicoot","Crunch",183,153,7,1996,4],["kratos--god-of-war","Kratos",184,154,7,2005,4],["atreus--god-of-war","Atreus",184,154,7,2005,4],["freya--god-of-war","Freya",184,154,7,2005,4],["mimir--god-of-war","Mimir",184,154,7,2005,4],["baldur--god-of-war","Baldur",184,154,7,2005,4],["thor--god-of-war","Thor",185,154,7,2022,4],["odin--god-of-war","Odin",185,154,7,2022,4],["joel--the-last-of-us","Joel",186,155,7,2013,4],["ellie--the-last-of-us","Ellie",186,155,7,2013,4],["abby--the-last-of-us","Abby",187,155,7,2020,4],["dina--the-last-of-us","Dina",187,155,7,2020,4],["tommy--the-last-of-us","Tommy",186,155,7,2013,4],["nathan-drake--uncharted","Nathan Drake",188,156,7,2007,4],["elena-fisher--uncharted","Elena Fisher",188,156,7,2007,4],["victor-sullivan--uncharted","Victor Sullivan",188,156,7,2007,4],["chloe-frazer--uncharted","Chloe Frazer",188,156,7,2007,4],["leon-kennedy--resident-evil","Leon Kennedy",189,157,7,1996,4],["jill-valentine--resident-evil","Jill Valentine",189,157,7,1996,4],["chris-redfield--resident-evil","Chris Redfield",189,157,7,1996,4],["claire-redfield--resident-evil","Claire Redfield",189,157,7,1996,4],["ada-wong--resident-evil","Ada Wong",189,157,7,1996,4],["albert-wesker--resident-evil","Albert Wesker",189,157,7,1996,4],["ethan-winters--resident-evil","Ethan Winters",189,157,7,2017,4],["lady-dimitrescu--resident-evil","Lady Dimitrescu",190,157,7,2021,4],["cloud-strife--final-fantasy","Cloud Strife",191,158,7,1997,4],["sephiroth--final-fantasy","Sephiroth",191,158,7,1997,4],["tifa-lockhart--final-fantasy","Tifa Lockhart",191,158,7,1997,4],["aerith-gainsborough--final-fantasy","Aerith Gainsborough",191,158,7,1997,4],["zack-fair--final-fantasy","Zack Fair",191,158,7,1997,4],["squall-leonhart--final-fantasy","Squall Leonhart",192,158,7,1999,4],["lightning--final-fantasy","Lightning",193,158,7,2009,4],["noctis-lucis-caelum--final-fantasy","Noctis Lucis Caelum",194,158,7,2016,4],["clive-rosfield--final-fantasy","Clive Rosfield",195,158,7,2023,4],["yuna--final-fantasy","Yuna",196,158,7,2001,4],["tidus--final-fantasy","Tidus",196,158,7,2001,4],["tracer--overwatch","Tracer",197,159,7,2016,4],["d-va--overwatch","D.Va",197,159,7,2016,4],["mercy--overwatch","Mercy",197,159,7,2016,4],["genji--overwatch","Genji",197,159,7,2016,4],["hanzo--overwatch","Hanzo",197,159,7,2016,4],["reaper--overwatch","Reaper",197,159,7,2016,4],["widowmaker--overwatch","Widowmaker",197,159,7,2016,4],["kiriko--overwatch","Kiriko",198,159,7,2022,4],["junkrat--overwatch","Junkrat",197,159,7,2016,4],["roadhog--overwatch","Roadhog",197,159,7,2016,4],["reinhardt--overwatch","Reinhardt",197,159,7,2016,4],["soldier-76--overwatch","Soldier: 76",197,159,7,2016,4],["sombra--overwatch","Sombra",197,159,7,2016,4],["lucio--overwatch","Lucio",197,159,7,2016,4],["zenyatta--overwatch","Zenyatta",197,159,7,2016,4],["mei--overwatch","Mei",197,159,7,2016,4],["pharah--overwatch","Pharah",197,159,7,2016,4],["moira--overwatch","Moira",197,159,7,2016,4],["wrecking-ball--overwatch","Wrecking Ball",197,159,7,2016,4],["master-chief--halo","Master Chief",199,160,7,2001,4],["cortana--halo","Cortana",199,160,7,2001,4],["marcus-fenix--gears-of-war","Marcus Fenix",200,161,7,2006,4],["kait-diaz--gears-of-war","Kait Diaz",200,161,7,2006,4],["lara-croft--tomb-raider","Lara Croft",201,162,7,1996,4],["dante--devil-may-cry","Dante",202,163,7,2001,4],["vergil--devil-may-cry","Vergil",202,163,7,2001,4],["bayonetta--bayonetta","Bayonetta",203,164,7,2009,4],["ryu--street-fighter","Ryu",204,165,7,1987,4],["chun-li--street-fighter","Chun-Li",204,165,7,1987,4],["ken--street-fighter","Ken",204,165,7,1987,4],["scorpion--mortal-kombat","Scorpion",205,166,7,1992,4],["sub-zero--mortal-kombat","Sub-Zero",205,166,7,1992,4],["kitana--mortal-kombat","Kitana",205,166,7,1992,4],["liu-kang--mortal-kombat","Liu Kang",205,166,7,1992,4],["raiden--mortal-kombat","Raiden",205,166,7,1992,4],["jin-kazama--tekken","Jin Kazama",206,167,7,1994,4],["kazuya-mishima--tekken","Kazuya Mishima",206,167,7,1994,4],["heihachi-mishima--tekken","Heihachi Mishima",206,167,7,1994,4],["aloy--horizon","Aloy",207,168,7,2017,4],["arthur-morgan--red-dead-redemption","Arthur Morgan",208,169,7,2018,4],["john-marston--red-dead-redemption","John Marston",209,169,7,2010,4],["geralt-de-rivia--the-witcher","Geralt de Rivia",210,170,7,1986,4],["ciri--the-witcher","Ciri",210,170,7,1986,4],["v--cyberpunk-2077","V",211,171,7,2020,4],["johnny-silverhand--cyberpunk-2077","Johnny Silverhand",211,171,7,2020,4],["steve--minecraft","Steve",212,172,7,2009,4],["alex--minecraft","Alex",212,172,7,2009,4],["enderman--minecraft","Enderman",212,172,7,2009,4],["creeper--minecraft","Creeper",212,172,7,2009,4],["sans--undertale","Sans",213,173,7,2015,4],["papyrus--undertale","Papyrus",213,173,7,2015,4],["frisk--undertale","Frisk",213,173,7,2015,4],["cuphead--cuphead","Cuphead",214,174,7,2017,4],["mugman--cuphead","Mugman",214,174,7,2017,4],["the-knight--hollow-knight","The Knight",215,175,7,2017,4],["hornet--hollow-knight","Hornet",215,175,7,2017,4],["zagreus--hades","Zagreus",216,176,7,2020,4],["melinoe--hades","Melinoë",217,176,7,2024,4],["jin-sakai--ghost-of-tsushima","Jin Sakai",218,177,7,2020,4],["the-tarnished--elden-ring","The Tarnished",219,178,7,2022,4],["ranni--elden-ring","Ranni",219,178,7,2022,4],["malenia--elden-ring","Malenia",219,178,7,2022,4],["jinx--league-of-legends-arcane","Jinx",220,179,8,2009,5],["vi--league-of-legends-arcane","Vi",220,179,8,2009,5],["caitlyn--league-of-legends-arcane","Caitlyn",220,179,8,2009,5],["jayce--league-of-legends-arcane","Jayce",220,179,8,2009,5],["viktor--league-of-legends-arcane","Viktor",220,179,8,2009,5],["ekko--league-of-legends-arcane","Ekko",220,179,8,2009,5],["heimerdinger--league-of-legends-arcane","Heimerdinger",220,179,8,2009,5],["mel--league-of-legends-arcane","Mel",221,179,8,2021,5],["ambessa--league-of-legends-arcane","Ambessa",220,179,8,2009,5],["warwick--league-of-legends-arcane","Warwick",222,179,8,2009,5],["ahri--league-of-legends-arcane","Ahri",222,179,8,2009,5],["yasuo--league-of-legends-arcane","Yasuo",222,179,8,2009,5],["yone--league-of-legends-arcane","Yone",222,179,8,2020,5],["akali--league-of-legends-arcane","Akali",222,179,8,2009,5],["katarina--league-of-legends-arcane","Katarina",222,179,8,2009,5],["lux--league-of-legends-arcane","Lux",222,179,8,2009,5],["garen--league-of-legends-arcane","Garen",222,179,8,2009,5],["darius--league-of-legends-arcane","Darius",222,179,8,2009,5],["swain--league-of-legends-arcane","Swain",222,179,8,2009,5],["leblanc--league-of-legends-arcane","LeBlanc",222,179,8,2009,5],["thresh--league-of-legends-arcane","Thresh",222,179,8,2009,5],["senna--league-of-legends-arcane","Senna",222,179,8,2019,5],["lucian--league-of-legends-arcane","Lucian",222,179,8,2009,5],["viego--league-of-legends-arcane","Viego",222,179,8,2021,5],["gwen--league-of-legends-arcane","Gwen",222,179,8,2021,5],["jhin--league-of-legends-arcane","Jhin",222,179,8,2009,5],["ezreal--league-of-legends-arcane","Ezreal",222,179,8,2009,5],["miss-fortune--league-of-legends-arcane","Miss Fortune",222,179,8,2009,5],["kai-sa--league-of-legends-arcane","Kai'Sa",222,179,8,2018,5],["evelynn--league-of-legends-arcane","Evelynn",222,179,8,2009,5],["kindred--league-of-legends-arcane","Kindred",222,179,8,2009,5],["mordekaiser--league-of-legends-arcane","Mordekaiser",222,179,8,2009,5],["aurelion-sol--league-of-legends-arcane","Aurelion Sol",222,179,8,2009,5],["braum--league-of-legends-arcane","Braum",222,179,8,2009,5],["teemo--league-of-legends-arcane","Teemo",222,179,8,2009,5],["rammus--league-of-legends-arcane","Rammus",222,179,8,2009,5],["fiddlesticks--league-of-legends-arcane","Fiddlesticks",222,179,8,2009,5],["shaco--league-of-legends-arcane","Shaco",222,179,8,2009,5],["kha-zix--league-of-legends-arcane","Kha'Zix",222,179,8,2009,5],["rengar--league-of-legends-arcane","Rengar",222,179,8,2009,5],["woody--toy-story","Woody",223,180,9,1995,8],["buzz-lightyear--toy-story","Buzz Lightyear",223,180,9,1995,8],["jessie--toy-story","Jessie",223,180,9,1995,8],["rex--toy-story","Rex",223,180,9,1995,8],["hamm--toy-story","Hamm",223,180,9,1995,8],["slinky--toy-story","Slinky",223,180,9,1995,8],["bo-peep--toy-story","Bo Peep",223,180,9,1995,8],["lotso--toy-story","Lotso",224,180,9,2010,8],["forky--toy-story","Forky",225,180,9,2019,8],["sulley--monsters-inc","Sulley",226,181,9,2001,8],["mike-wazowski--monsters-inc","Mike Wazowski",226,181,9,2001,8],["boo--monsters-inc","Boo",226,181,9,2001,8],["randall--monsters-inc","Randall",226,181,9,2001,8],["roz--monsters-inc","Roz",226,181,9,2001,8],["nemo--buscando-a-nemo","Nemo",227,182,9,2003,8],["marlin--buscando-a-nemo","Marlin",227,182,9,2003,8],["dory--buscando-a-nemo","Dory",227,182,9,2003,8],["crush--buscando-a-nemo","Crush",227,182,9,2003,8],["bruce--buscando-a-nemo","Bruce",227,182,9,2003,8],["mr-increible--los-increibles","Mr. Increíble",228,183,9,2004,8],["elastigirl--los-increibles","Elastigirl",228,183,9,2004,8],["violeta--los-increibles","Violeta",228,183,9,2004,8],["dash--los-increibles","Dash",228,183,9,2004,8],["jack-jack--los-increibles","Jack-Jack",228,183,9,2004,8],["sindrome--los-increibles","Síndrome",228,183,9,2004,8],["frozone--los-increibles","Frozone",228,183,9,2004,8],["edna-moda--los-increibles","Edna Moda",228,183,9,2004,8],["rayo-mcqueen--cars","Rayo McQueen",229,184,9,2006,8],["mate--cars","Mate",229,184,9,2006,8],["sally--cars","Sally",229,184,9,2006,8],["doc-hudson--cars","Doc Hudson",229,184,9,2006,8],["chick-hicks--cars","Chick Hicks",229,184,9,2006,8],["jackson-storm--cars","Jackson Storm",230,184,9,2017,8],["cruz-ramirez--cars","Cruz Ramírez",230,184,9,2017,8],["remy--ratatouille","Remy",231,185,9,2007,8],["linguini--ratatouille","Linguini",231,185,9,2007,8],["colette--ratatouille","Colette",231,185,9,2007,8],["anton-ego--ratatouille","Anton Ego",231,185,9,2007,8],["skinner--ratatouille","Skinner",231,185,9,2007,8],["wall-e--wall-e","WALL-E",232,186,9,2008,8],["eva--wall-e","EVA",232,186,9,2008,8],["m-o--wall-e","M-O",232,186,9,2008,8],["capitan-mccrea--wall-e","Capitán McCrea",232,186,9,2008,8],["carl-fredricksen--up","Carl Fredricksen",233,187,9,2009,8],["russell--up","Russell",233,187,9,2009,8],["dug--up","Dug",233,187,9,2009,8],["kevin--up","Kevin",233,187,9,2009,8],["miguel--coco","Miguel",234,188,9,2017,8],["hector--coco","Héctor",234,188,9,2017,8],["mama-imelda--coco","Mamá Imelda",234,188,9,2017,8],["ernesto-de-la-cruz--coco","Ernesto de la Cruz",234,188,9,2017,8],["dante--coco","Dante",234,188,9,2017,8],["shrek--shrek","Shrek",235,189,9,2001,8],["burro--shrek","Burro",235,189,9,2001,8],["fiona--shrek","Fiona",235,189,9,2001,8],["gato-con-botas--shrek","Gato con Botas",236,189,9,2004,8],["lord-farquaad--shrek","Lord Farquaad",235,189,9,2001,8],["dragona--shrek","Dragona",235,189,9,2001,8],["jengibre--shrek","Jengibre",235,189,9,2001,8],["principe-encantador--shrek","Príncipe Encantador",235,189,9,2001,8],["hipo--como-entrenar-a-tu-dragon","Hipo",237,190,9,2010,8],["chimuelo--como-entrenar-a-tu-dragon","Chimuelo",237,190,9,2010,8],["astrid--como-entrenar-a-tu-dragon","Astrid",237,190,9,2010,8],["patapez--como-entrenar-a-tu-dragon","Patapez",237,190,9,2010,8],["brutacio--como-entrenar-a-tu-dragon","Brutacio",237,190,9,2010,8],["brutilda--como-entrenar-a-tu-dragon","Brutilda",237,190,9,2010,8],["estoico--como-entrenar-a-tu-dragon","Estoico",237,190,9,2010,8],["valka--como-entrenar-a-tu-dragon","Valka",237,190,9,2010,8],["eret--como-entrenar-a-tu-dragon","Eret",237,190,9,2010,8],["po--kung-fu-panda","Po",238,191,9,2008,8],["tigresa--kung-fu-panda","Tigresa",238,191,9,2008,8],["shifu--kung-fu-panda","Shifu",238,191,9,2008,8],["mono--kung-fu-panda","Mono",238,191,9,2008,8],["grulla--kung-fu-panda","Grulla",238,191,9,2008,8],["vibora--kung-fu-panda","Víbora",238,191,9,2008,8],["mantis--kung-fu-panda","Mantis",238,191,9,2008,8],["tai-lung--kung-fu-panda","Tai Lung",238,191,9,2008,8],["lord-shen--kung-fu-panda","Lord Shen",239,191,9,2011,8],["kai--kung-fu-panda","Kai",240,191,9,2016,8],["coraline--coraline","Coraline",241,192,9,2009,8],["jack-skellington--el-extrano-mundo-de-jack","Jack Skellington",242,193,9,1993,8],["sally--el-extrano-mundo-de-jack","Sally",242,193,9,1993,8],["victor--el-cadaver-de-la-novia","Victor",243,194,9,2005,8],["emily--el-cadaver-de-la-novia","Emily",243,194,9,2005,8],["gru--mi-villano-favorito","Gru",244,195,9,2010,8],["lucy-wilde--mi-villano-favorito","Lucy Wilde",244,195,9,2010,8],["minions--mi-villano-favorito","Minions",244,195,9,2010,8],["megamente--megamente","Megamente",245,196,9,2010,8],["metro-man--megamente","Metro Man",245,196,9,2010,8],["poppy--trolls","Poppy",246,197,9,2016,8],["branch--trolls","Branch",246,197,9,2016,8],["miguel--el-camino-hacia-el-dorado","Miguel",247,198,9,2000,8],["tulio--el-camino-hacia-el-dorado","Tulio",247,198,9,2000,8],["simbad--simbad-la-leyenda-de-los-siete-mares","Simbad",248,199,9,2003,8],["anastasia--anastasia","Anastasia",249,200,9,1997,8],["balto--balto","Balto",250,201,9,1995,8],["spirit--spirit-el-corcel-indomable","Spirit",251,202,9,2002,8],["chicken-little--chicken-little","Chicken Little",252,203,9,2005,8],["bolt--bolt","Bolt",253,204,9,2008,8],["judy-hopps--zootopia","Judy Hopps",254,205,9,2016,8],["nick-wilde--zootopia","Nick Wilde",254,205,9,2016,8],["nimona--nimona","Nimona",255,206,9,2023,8],["miles-morales--spider-verse","Miles Morales",256,207,9,2018,8],["gwen-stacy--spider-verse","Gwen Stacy",256,207,9,2018,8],["peter-b-parker--spider-verse","Peter B. Parker",256,207,9,2018,8],["miguel-o-hara--spider-verse","Miguel O'Hara",257,207,9,2023,8],["mickey-mouse--mickey-mouse","Mickey Mouse",258,208,10,1928,9],["hercules--hercules","Hércules",259,209,10,1997,9],["tarzan--tarzan","Tarzán",260,210,10,1999,9],["minnie-mouse--mickey-mouse","Minnie Mouse",258,208,10,1928,9],["donald-duck--mickey-mouse","Donald Duck",258,208,10,1928,9],["daisy-duck--mickey-mouse","Daisy Duck",258,208,10,1928,9],["goofy--mickey-mouse","Goofy",258,208,10,1928,9],["pluto--mickey-mouse","Pluto",258,208,10,1928,9],["scrooge-mcduck--ducktales","Scrooge McDuck",261,211,10,1947,8],["darkwing-duck--darkwing-duck","Darkwing Duck",262,212,10,1991,8],["chip--chip-y-dale","Chip",263,213,10,1943,8],["dale--chip-y-dale","Dale",263,213,10,1943,8],["winnie-the-pooh--winnie-the-pooh","Winnie the Pooh",264,214,10,1926,8],["tigger--winnie-the-pooh","Tigger",264,214,10,1926,8],["piglet--winnie-the-pooh","Piglet",264,214,10,1926,8],["peter-pan--peter-pan","Peter Pan",265,215,10,1953,8],["campanita--peter-pan","Campanita",265,215,10,1953,8],["alicia--alicia-en-el-pais-de-las-maravillas","Alicia",266,216,10,1951,8],["sombrerero-loco--alicia-en-el-pais-de-las-maravillas","Sombrerero Loco",266,216,10,1951,8],["simba--el-rey-leon","Simba",267,217,10,1994,8],["nala--el-rey-leon","Nala",267,217,10,1994,8],["scar--el-rey-leon","Scar",267,217,10,1994,8],["timon--el-rey-leon","Timón",267,217,10,1994,8],["pumba--el-rey-leon","Pumba",267,217,10,1994,8],["aladdin--aladdin","Aladdín",268,218,10,1992,8],["jasmine--aladdin","Jasmine",268,218,10,1992,8],["genio--aladdin","Genio",268,218,10,1992,8],["jafar--aladdin","Jafar",268,218,10,1992,8],["hades--hercules","Hades",259,209,10,1997,9],["megara--hercules","Megara",259,209,10,1997,9],["mulan--mulan","Mulan",269,219,10,1998,8],["mushu--mulan","Mushu",269,219,10,1998,8],["jane--tarzan","Jane",260,210,10,1999,9],["elsa--frozen","Elsa",270,220,10,2013,8],["anna--frozen","Anna",270,220,10,2013,8],["olaf--frozen","Olaf",270,220,10,2013,8],["kristoff--frozen","Kristoff",270,220,10,2013,8],["rapunzel--enredados","Rapunzel",271,221,10,2010,8],["flynn-rider--enredados","Flynn Rider",271,221,10,2010,8],["merida--valiente","Mérida",272,222,10,2012,8],["moana--moana","Moana",273,223,10,2016,8],["maui--moana","Maui",273,223,10,2016,8],["mirabel--encanto","Mirabel",274,224,10,2021,8],["bruno--encanto","Bruno",274,224,10,2021,8],["luisa--encanto","Luisa",274,224,10,2021,8],["isabela--encanto","Isabela",274,224,10,2021,8],["asha--wish","Asha",275,225,10,2023,8],["baymax--grandes-heroes","Baymax",276,226,10,2014,8],["hiro-hamada--grandes-heroes","Hiro Hamada",276,226,10,2014,8],["harry-potter--harry-potter","Harry Potter",277,227,11,1997,72],["hermione-granger--harry-potter","Hermione Granger",277,227,11,1997,72],["ron-weasley--harry-potter","Ron Weasley",277,227,11,1997,72],["draco-malfoy--harry-potter","Draco Malfoy",277,227,11,1997,72],["luna-lovegood--harry-potter","Luna Lovegood",277,227,11,1997,72],["neville-longbottom--harry-potter","Neville Longbottom",277,227,11,1997,72],["severus-snape--harry-potter","Severus Snape",277,227,11,1997,72],["albus-dumbledore--harry-potter","Albus Dumbledore",277,227,11,1997,72],["voldemort--harry-potter","Voldemort",277,227,11,1997,72],["sirius-black--harry-potter","Sirius Black",277,227,11,1997,72],["bellatrix-lestrange--harry-potter","Bellatrix Lestrange",277,227,11,1997,72],["hagrid--harry-potter","Hagrid",277,227,11,1997,72],["dobby--harry-potter","Dobby",277,227,11,1997,72],["luke-skywalker--star-wars","Luke Skywalker",278,228,11,1977,8],["leia-organa--star-wars","Leia Organa",278,228,11,1977,8],["han-solo--star-wars","Han Solo",278,228,11,1977,8],["darth-vader--star-wars","Darth Vader",278,228,11,1977,8],["yoda--star-wars","Yoda",278,228,11,1977,8],["obi-wan-kenobi--star-wars","Obi-Wan Kenobi",278,228,11,1977,8],["anakin-skywalker--star-wars","Anakin Skywalker",278,228,11,1977,8],["ahsoka-tano--star-wars","Ahsoka Tano",279,228,11,2008,8],["darth-maul--star-wars","Darth Maul",278,228,11,1999,8],["palpatine--star-wars","Palpatine",278,228,11,1977,8],["rey--star-wars","Rey",278,228,11,2015,8],["kylo-ren--star-wars","Kylo Ren",278,228,11,2015,8],["grogu--star-wars","Grogu",280,228,11,2019,8],["din-djarin--star-wars","Din Djarin",280,228,11,2019,8],["bb-8--star-wars","BB-8",278,228,11,2015,8],["r2-d2--star-wars","R2-D2",278,228,11,1977,8],["c-3po--star-wars","C-3PO",278,228,11,1977,8],["spider-man--marvel","Spider-Man",281,229,12,1962,40],["iron-man--marvel","Iron Man",282,229,12,1963,40],["capitan-america--marvel","Capitán América",283,229,12,1941,40],["thor--marvel","Thor",284,229,12,1962,40],["hulk--marvel","Hulk",283,229,12,1962,40],["black-widow--marvel","Black Widow",283,229,12,1964,40],["hawkeye--marvel","Hawkeye",283,229,12,1964,40],["doctor-strange--marvel","Doctor Strange",285,229,12,1963,40],["scarlet-witch--marvel","Scarlet Witch",283,229,12,1964,40],["vision--marvel","Vision",283,229,12,1968,40],["loki--marvel","Loki",284,229,12,1949,40],["deadpool--marvel","Deadpool",286,229,12,1991,40],["wolverine--marvel","Wolverine",287,229,12,1974,40],["magneto--marvel","Magneto",287,229,12,1963,40],["profesor-x--marvel","Profesor X",287,229,12,1963,40],["venom--marvel","Venom",288,229,12,1984,40],["black-panther--marvel","Black Panther",289,229,12,1966,40],["star-lord--marvel","Star-Lord",290,229,12,1976,40],["gamora--marvel","Gamora",290,229,12,1975,40],["rocket-raccoon--marvel","Rocket Raccoon",290,229,12,1976,40],["groot--marvel","Groot",290,229,12,1960,40],["thanos--marvel","Thanos",283,229,12,1973,40],["batman--dc","Batman",291,230,12,1939,40],["superman--dc","Superman",292,230,12,1938,40],["wonder-woman--dc","Wonder Woman",293,230,12,1941,40],["flash--dc","Flash",294,230,12,1940,40],["aquaman--dc","Aquaman",295,230,12,1941,40],["green-lantern--dc","Green Lantern",296,230,12,1940,40],["joker--dc","Joker",291,230,12,1940,40],["harley-quinn--dc","Harley Quinn",297,230,12,1992,40],["nightwing--dc","Nightwing",291,230,12,1984,40],["robin--dc","Robin",291,230,12,1940,40],["batgirl--dc","Batgirl",291,230,12,1961,40],["raven--dc","Raven",298,230,12,1980,40],["starfire--dc","Starfire",298,230,12,1980,40],["cyborg--dc","Cyborg",298,230,12,1980,40],["beast-boy--dc","Beast Boy",298,230,12,1965,40],["constantine--dc","Constantine",299,230,12,1985,40],["zatanna--dc","Zatanna",300,230,12,1964,40],["darkseid--dc","Darkseid",300,230,12,1970,40],["lex-luthor--dc","Lex Luthor",292,230,12,1940,40],["dipper-pines--gravity-falls","Dipper Pines",301,231,13,2012,1],["mabel-pines--gravity-falls","Mabel Pines",301,231,13,2012,1],["bill-cipher--gravity-falls","Bill Cipher",301,231,13,2012,1],["grunkle-stan--gravity-falls","Grunkle Stan",301,231,13,2012,1],["ford-pines--gravity-falls","Ford Pines",301,231,13,2012,1],["wendy-corduroy--gravity-falls","Wendy Corduroy",301,231,13,2012,1],["soos--gravity-falls","Soos",301,231,13,2012,1],["gideon--gravity-falls","Gideon",301,231,13,2012,1],["rick-sanchez--rick-and-morty","Rick Sanchez",302,232,13,2013,1],["morty-smith--rick-and-morty","Morty Smith",302,232,13,2013,1],["summer-smith--rick-and-morty","Summer Smith",302,232,13,2013,1],["beth-smith--rick-and-morty","Beth Smith",302,232,13,2013,1],["jerry-smith--rick-and-morty","Jerry Smith",302,232,13,2013,1],["mr-meeseeks--rick-and-morty","Mr. Meeseeks",302,232,13,2013,1],["birdperson--rick-and-morty","Birdperson",302,232,13,2013,1],["evil-morty--rick-and-morty","Evil Morty",302,232,13,2013,1],["luz-noceda--the-owl-house","Luz Noceda",303,233,13,2020,1],["amity-blight--the-owl-house","Amity Blight",303,233,13,2020,1],["eda-clawthorne--the-owl-house","Eda Clawthorne",303,233,13,2020,1],["king--the-owl-house","King",303,233,13,2020,1],["hunter--the-owl-house","Hunter",303,233,13,2020,1],["willow-park--the-owl-house","Willow Park",303,233,13,2020,1],["gus-porter--the-owl-house","Gus Porter",303,233,13,2020,1],["belos--the-owl-house","Belos",303,233,13,2020,1],["steven--steven-universe","Steven",304,234,13,2013,1],["garnet--steven-universe","Garnet",304,234,13,2013,1],["amatista--steven-universe","Amatista",304,234,13,2013,1],["perla--steven-universe","Perla",304,234,13,2013,1],["connie--steven-universe","Connie",304,234,13,2013,1],["lapislazuli--steven-universe","Lapislázuli",304,234,13,2013,1],["peridot--steven-universe","Peridot",304,234,13,2013,1],["diamante-blanco--steven-universe","Diamante Blanco",304,234,13,2013,1],["diamante-rosa--steven-universe","Diamante Rosa",304,234,13,2013,1],["star-butterfly--star-vs-las-fuerzas-del-mal","Star Butterfly",305,235,13,2015,1],["marco-diaz--star-vs-las-fuerzas-del-mal","Marco Díaz",305,235,13,2015,1],["tom-lucitor--star-vs-las-fuerzas-del-mal","Tom Lucitor",305,235,13,2015,1],["janna--star-vs-las-fuerzas-del-mal","Janna",305,235,13,2015,1],["moon-butterfly--star-vs-las-fuerzas-del-mal","Moon Butterfly",305,235,13,2015,1],["eclipsa--star-vs-las-fuerzas-del-mal","Eclipsa",305,235,13,2015,1],["marinette--miraculous-las-aventuras-de-ladybug","Marinette",306,236,13,2015,1],["adrien--miraculous-las-aventuras-de-ladybug","Adrien",306,236,13,2015,1],["ladybug--miraculous-las-aventuras-de-ladybug","Ladybug",306,236,13,2015,1],["cat-noir--miraculous-las-aventuras-de-ladybug","Cat Noir",306,236,13,2015,1],["hawk-moth--miraculous-las-aventuras-de-ladybug","Hawk Moth",306,236,13,2015,1],["rena-rouge--miraculous-las-aventuras-de-ladybug","Rena Rouge",306,236,13,2015,1],["queen-bee--miraculous-las-aventuras-de-ladybug","Queen Bee",306,236,13,2015,1],["charlie-morningstar--hazbin-hotel","Charlie Morningstar",307,237,13,2019,1],["vaggie--hazbin-hotel","Vaggie",307,237,13,2019,1],["alastor--hazbin-hotel","Alastor",307,237,13,2019,1],["angel-dust--hazbin-hotel","Angel Dust",307,237,13,2019,1],["husk--hazbin-hotel","Husk",307,237,13,2019,1],["niffty--hazbin-hotel","Niffty",307,237,13,2019,1],["lucifer--hazbin-hotel","Lucifer",307,237,13,2019,1],["vox--hazbin-hotel","Vox",307,237,13,2019,1],["valentino--hazbin-hotel","Valentino",307,237,13,2019,1],["blitz--helluva-boss","Blitzø",308,238,13,2019,1],["stolas--helluva-boss","Stolas",308,238,13,2019,1],["moxxie--helluva-boss","Moxxie",308,238,13,2019,1],["millie--helluva-boss","Millie",308,238,13,2019,1],["loona--helluva-boss","Loona",308,238,13,2019,1],["octavia--helluva-boss","Octavia",308,238,13,2019,1],["fizzarolli--helluva-boss","Fizzarolli",308,238,13,2019,1],["asmodeus--helluva-boss","Asmodeus",308,238,13,2019,1],["bojack-horseman--bojack-horseman","BoJack Horseman",309,239,13,2014,1],["diane-nguyen--bojack-horseman","Diane Nguyen",309,239,13,2014,1],["princess-carolyn--bojack-horseman","Princess Carolyn",309,239,13,2014,1],["mr-peanutbutter--bojack-horseman","Mr. Peanutbutter",309,239,13,2014,1],["korvo--solar-opposites","Korvo",310,240,13,2020,1],["kiff--kiff","Kiff",311,241,13,2023,1],["bluey--bluey","Bluey",312,242,13,2018,1],["bingo--bluey","Bingo",312,242,13,2018,1],["bandit--bluey","Bandit",312,242,13,2018,1],["chilli--bluey","Chilli",312,242,13,2018,1],["pomni--the-amazing-digital-circus","Pomni",313,243,13,2023,1],["jax--the-amazing-digital-circus","Jax",313,243,13,2023,1],["ragatha--the-amazing-digital-circus","Ragatha",313,243,13,2023,1],["caine--the-amazing-digital-circus","Caine",313,243,13,2023,1],["zooble--the-amazing-digital-circus","Zooble",313,243,13,2023,1],["gangle--the-amazing-digital-circus","Gangle",313,243,13,2023,1],["kinger--the-amazing-digital-circus","Kinger",313,243,13,2023,1],["uzi--murder-drones","Uzi",314,244,13,2021,1],["n--murder-drones","N",314,244,13,2021,1],["v--murder-drones","V",314,244,13,2021,1],["cyn--murder-drones","Cyn",314,244,13,2021,1],["charlie--smiling-friends","Charlie",315,245,13,2020,1],["pim--smiling-friends","Pim",315,245,13,2020,1],["mr-frog--smiling-friends","Mr. Frog",315,245,13,2020,1],["spamton--deltarune","Spamton",316,246,13,2018,4],["ralsei--deltarune","Ralsei",316,246,13,2018,4],["kris--deltarune","Kris",316,246,13,2018,4],["totoro--mi-vecino-totoro","Totoro",317,247,14,1988,10],["chihiro--el-viaje-de-chihiro","Chihiro",318,248,14,2001,10],["haku--el-viaje-de-chihiro","Haku",318,248,14,2001,10],["sin-cara--el-viaje-de-chihiro","Sin Cara",318,248,14,2001,10],["howl--el-castillo-ambulante","Howl",319,249,14,2004,10],["sophie--el-castillo-ambulante","Sophie",319,249,14,2004,10],["calcifer--el-castillo-ambulante","Calcifer",319,249,14,2004,10],["kiki--kiki-entregas-a-domicilio","Kiki",320,250,14,1989,10],["jiji--kiki-entregas-a-domicilio","Jiji",320,250,14,1989,10],["san--la-princesa-mononoke","San",321,251,14,1997,10],["ashitaka--la-princesa-mononoke","Ashitaka",321,251,14,1997,10],["ponyo--ponyo","Ponyo",322,252,14,2008,10],["nausicaa--nausicaa-del-valle-del-viento","Nausicaä",323,253,14,1984,10],["seita--la-tumba-de-las-luciernagas","Seita",324,254,14,1988,10],["shizuku--susurros-del-corazon","Shizuku",325,255,14,1995,10],["taeko--recuerdos-del-ayer","Taeko",326,256,14,1991,10],["mitsuha-miyamizu--your-name","Mitsuha Miyamizu",327,257,14,2016,10],["taki-tachibana--your-name","Taki Tachibana",327,257,14,2016,10],["suzume-iwato--suzume","Suzume Iwato",328,258,14,2022,10],["hodaka-morishima--el-tiempo-contigo","Hodaka Morishima",329,259,14,2019,10],["hina-amano--el-tiempo-contigo","Hina Amano",329,259,14,2019,10],["shinji-ikari--neon-genesis-evangelion","Shinji Ikari",330,260,14,1995,2],["rei-ayanami--neon-genesis-evangelion","Rei Ayanami",330,260,14,1995,2],["asuka-langley--neon-genesis-evangelion","Asuka Langley",330,260,14,1995,2],["kaworu-nagisa--neon-genesis-evangelion","Kaworu Nagisa",330,260,14,1995,2],["kaneda--akira","Kaneda",331,261,14,1988,10],["tetsuo--akira","Tetsuo",331,261,14,1988,10],["motoko-kusanagi--ghost-in-the-shell","Motoko Kusanagi",332,262,14,1989,10],["guts--berserk","Guts",333,263,14,1989,2],["griffith--berserk","Griffith",333,263,14,1989,2],["casca--berserk","Casca",333,263,14,1989,2],["johan-liebert--monster","Johan Liebert",334,264,14,1994,2],["kenzo-tenma--monster","Kenzo Tenma",334,264,14,1994,2],["mima-kirigoe--perfect-blue","Mima Kirigoe",335,265,14,1997,10],["paprika--paprika","Paprika",336,266,14,2006,10],["pepe-the-frog--meme-de-internet-boy-s-club","Pepe the Frog",337,267,15,2005,128],["wojak--meme-de-internet","Wojak",338,268,15,2009,128],["gigachad--meme-de-internet","GigaChad",338,268,15,2017,128],["trollface--meme-de-internet","Trollface",338,268,15,2008,128],["doge--meme-de-internet-shiba-inu","Doge",339,269,15,2013,128],["nyan-cat--meme-de-internet","Nyan Cat",338,268,15,2011,128],["keyboard-cat--meme-de-internet","Keyboard Cat",338,268,15,2007,128],["ricardo-milos--meme-de-internet","Ricardo Milos",338,268,15,2016,128],["crewmate--among-us","Crewmate",340,270,15,2018,4],["fall-guys-beans--fall-guys","Fall Guys Beans",341,271,15,2020,4],["roblox-noob--roblox","Roblox Noob",342,272,15,2006,4],["herobrine--minecraft","Herobrine",343,172,15,2010,4],["scp-173--universo-scp","SCP-173",344,273,15,2008,128],["scp-096--universo-scp","SCP-096",344,273,15,2008,128],["slenderman--slender-the-eight-pages-creepypasta","Slenderman",345,274,15,2009,4],["siren-head--trevor-henderson-criatura-de-internet","Siren Head",346,275,15,2018,128],["huggy-wuggy--poppy-playtime","Huggy Wuggy",347,276,15,2021,4],["freddy-fazbear--five-nights-at-freddy-s","Freddy Fazbear",348,277,15,2014,4],["springtrap--five-nights-at-freddy-s","Springtrap",348,277,15,2014,4],["bendy--bendy-and-the-ink-machine","Bendy",349,278,15,2017,4],["heavy--team-fortress-2","Heavy",350,279,15,2007,4],["scout--team-fortress-2","Scout",350,279,15,2007,4],["g-man--half-life","G-Man",351,280,15,1998,4],["gordon-freeman--half-life","Gordon Freeman",351,280,15,1998,4],["chell--portal","Chell",352,281,15,2007,4],["glados--portal","GLaDOS",352,281,15,2007,4],["wheatley--portal","Wheatley",353,281,15,2011,4]]}</script>
+<script>
+{
+/* ================================================================ utilidades */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('gd:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('gd:' + k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem('gd:' + k); } catch {} },
+};
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2800); }
+const fmt = ms => { ms = Math.max(0, ms | 0); const m = Math.floor(ms / 60000), s = Math.floor(ms / 1000) % 60, c = Math.floor(ms / 10) % 100; return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}.${String(c).padStart(2,'0')}`; };
+const fmtShort = ms => { const s = Math.round(ms / 1000); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`; };
+function hashStr(str) { let h = 1779033703 ^ str.length; for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; } return () => { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return (h ^= h >>> 16) >>> 0; }; }
+function rng(seedStr) { let a = hashStr(seedStr)(); return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const ALPH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), b => ALPH[b % ALPH.length]).join('');
+const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+
+/* ================================================================ datos */
+const D = JSON.parse($('#gd-data').textContent);
+const CH = D.c.map((r, i) => ({ i, id: r[0], name: r[1], fr: D.fr[r[2]], saga: r[3], cat: r[4], year: r[5], types: r[6], era: r[5] < 1980 ? 0 : Math.min(5, Math.floor((r[5] - 1970) / 10)), x: r[7] || {}, key: norm(r[1] + ' ' + D.fr[r[2]]) }));
+const SAGA_N = D.sagas.map(() => 0); CH.forEach(c => SAGA_N[c.saga]++);
+const CAT_N = D.cats.map(() => 0); CH.forEach(c => CAT_N[c.cat]++);
+const typeNames = m => D.types.filter((_, b) => m & (1 << b));
+const emptyFilters = () => ({ c: [], t: [], e: [], s: [], x: [] });
+function poolOf(f) {
+  const tm = f.t.reduce((m, b) => m | (1 << b), 0);
+  return CH.filter(c => (!f.c.length || f.c.includes(c.cat)) && (!tm || (c.types & tm)) && (!f.e.length || f.e.includes(c.era)) && (!f.s.length || f.s.includes(c.saga)) && !f.x.includes(c.i));
+}
+const fingerprint = pool => (hashStr(pool.map(c => c.i).join(','))() % 46656).toString(36).toUpperCase().padStart(3, '0');
+/* Asignación determinista: ambos navegadores calculan lo mismo a partir del código de sala,
+   así el personaje nunca viaja por la red. */
+function assign(S) {
+  let pool = poolOf(S.filters), used = new Set(S.used);
+  let avail = pool.filter(c => !used.has(c.i));
+  let recycled = false;
+  if (avail.length < 2) { avail = pool; recycled = true; }
+  if (avail.length < 2) return null;
+  const r = rng(S.code + ':' + S.game + ':' + S.used.length);
+  const a = Math.floor(r() * avail.length); let b = Math.floor(r() * (avail.length - 1)); if (b >= a) b++;
+  return { host: avail[a], guest: avail[b], recycled };
+}
+const imgUrl = c => c.x.url_imagenes || 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(c.name + ' ' + c.fr);
+const wikiUrl = c => c.x.url_wiki || 'https://www.google.com/search?q=' + encodeURIComponent(c.name + ' ' + c.fr + ' wiki');
+
+/* ================================================================ estado */
+let me = store.get('me', { name: '', mode: 'auto' });
+let S = null;           // estado compartido (el anfitrión es la autoridad)
+let role = null;        // 'host' | 'guest'
+let net = null;
+let link = false;       // ¿hay conexión con el otro jugador?
+let offset = 0;         // reloj del anfitrión - reloj local
+const other = r => r === 'host' ? 'guest' : 'host';
+const hostNow = () => Date.now() + (role === 'guest' ? offset : 0);
+const freshTimer = () => ({ acc: 0, since: null });
+function newState(code, name) {
+  return { v: 1, code, phase: 'lobby', game: 0, filters: emptyFilters(), tmode: 'turnos', used: [],
+    players: { host: { name: name || 'Jugador 1' }, guest: { name: 'Jugador 2' } },
+    turn: 'host', first: 'host', round: 1, turns: 0, startedAt: 0, endedAt: 0, paused: false, pausedAt: 0, pauseTotal: 0, resumeList: [],
+    timers: { host: freshTimer(), guest: freshTimer() }, solved: { host: null, guest: null }, winner: null, ask: false, log: [], rev: 0 };
+}
+const tval = (t, now) => t.acc + (t.since ? now - t.since : 0);
+function tStart(S, who, now) { const t = S.timers[who]; if (!t.since && !S.solved[who]) t.since = now; }
+function tStop(S, who, now) { const t = S.timers[who]; if (t.since) { t.acc += now - t.since; t.since = null; } }
+function addLog(S, txt) { S.log.push(txt); if (S.log.length > 8) S.log.shift(); }
+const pname = (S, r) => S.players[r].name || (r === 'host' ? 'Jugador 1' : 'Jugador 2');
+
+/* Reductor: aplica una acción al estado. Lo ejecuta solo el anfitrión (o ambos en modo sin conexión). */
+function reduce(S, a, by, now) {
+  S = structuredClone(S);
+  const hostOnly = ['filters', 'tmode', 'start', 'next'];
+  if (by === 'guest' && hostOnly.includes(a.a) && net && net.kind !== 'offline') return null;
+  switch (a.a) {
+    case 'name': if (typeof a.name === 'string') S.players[by].name = a.name.slice(0, 20); break;
+    case 'filters': {
+      const f = a.f, ok = k => Array.isArray(f[k]) && f[k].every(Number.isInteger);
+      if (!f || !['c', 't', 'e', 's', 'x'].every(ok)) return null;
+      S.filters = { c: f.c, t: f.t, e: f.e, s: f.s, x: f.x.slice(0, 100) }; break;
+    }
+    case 'tmode': S.tmode = a.m === 'manual' ? 'manual' : 'turnos'; break;
+    case 'start': {
+      if (S.phase !== 'lobby' || poolOf(S.filters).length < 2) return null;
+      S.phase = 'playing'; S.first = S.game % 2 ? 'guest' : 'host'; S.turn = S.first; S.round = 1; S.turns = 0;
+      S.startedAt = now; S.endedAt = 0; S.paused = false; S.pauseTotal = 0; S.resumeList = [];
+      S.timers = { host: freshTimer(), guest: freshTimer() }; S.solved = { host: null, guest: null }; S.winner = null; S.ask = false; S.log = [];
+      if (S.tmode === 'turnos') tStart(S, S.turn, now);
+      addLog(S, `Comienza la partida ${S.game + 1}. Empieza ${pname(S, S.turn)}.`); break;
+    }
+    case 'pass': {
+      if (S.phase !== 'playing' || S.paused) return null;
+      const cur = S.turn, nxt = S.solved[other(cur)] ? cur : other(cur);
+      if (S.tmode === 'turnos') tStop(S, cur, now);
+      S.turns++; S.turn = nxt;
+      if (nxt === S.first || nxt === cur) S.round++;
+      if (S.tmode === 'turnos') tStart(S, nxt, now);
+      addLog(S, `${pname(S, cur)} pasó el turno.`); break;
+    }
+    case 'correct': {
+      const w = a.who === 'guest' ? 'guest' : 'host';
+      if (S.phase !== 'playing' || S.solved[w]) return null;
+      tStop(S, w, now); S.turns++;
+      S.solved[w] = { ms: S.timers[w].acc, turn: S.turns, round: S.round, at: now };
+      addLog(S, `¡${pname(S, w)} adivinó!`);
+      if (!S.winner) S.winner = w;
+      if (S.solved[other(w)]) return endGame(S, now);
+      S.ask = true; S.turn = other(w); S.round++;
+      if (S.tmode === 'turnos' && !S.paused) tStart(S, S.turn, now);
+      break;
+    }
+    case 'continue': S.ask = false; break;
+    case 'end': if (S.phase !== 'playing') return null; return endGame(S, now);
+    case 'pause':
+      if (S.phase !== 'playing' || S.paused) return null;
+      S.resumeList = ['host', 'guest'].filter(r => S.timers[r].since);
+      S.resumeList.forEach(r => tStop(S, r, now)); S.paused = true; S.pausedAt = now; addLog(S, 'Partida en pausa.'); break;
+    case 'resume':
+      if (!S.paused) return null;
+      S.paused = false; S.pauseTotal += now - S.pausedAt;
+      (S.tmode === 'turnos' ? [S.turn] : S.resumeList).forEach(r => tStart(S, r, now)); S.resumeList = []; break;
+    case 'timer': {
+      const w = a.who === 'guest' ? 'guest' : 'host';
+      if (S.phase !== 'playing') return null;
+      if (a.op === 'start') tStart(S, w, now); else if (a.op === 'pause') tStop(S, w, now);
+      else if (a.op === 'reset') S.timers[w] = { acc: 0, since: S.timers[w].since ? now : null };
+      break;
+    }
+    case 'next': {
+      if (S.phase !== 'ended') return null;
+      S.game++; S.phase = 'lobby'; S.log = []; break;
+    }
+    default: return null;
+  }
+  S.rev++;
+  return S;
+}
+function endGame(S, now) {
+  ['host', 'guest'].forEach(r => tStop(S, r, now));
+  if (S.paused) { S.pauseTotal += now - S.pausedAt; S.paused = false; }
+  const as = assign(S);
+  if (as) { S.used = S.used.concat([as.host.i, as.guest.i]).slice(-120); S.lastPair = [as.host.i, as.guest.i]; }
+  S.phase = 'ended'; S.endedAt = now; S.ask = false; S.rev++;
+  return S;
+}
+
+function dispatch(a) {
+  if (!S) return;
+  if (role === 'host' || !net || net.kind === 'offline') {
+    const n = reduce(S, a, role, hostNow());
+    if (!n) return;
+    commit(n);
+  } else {
+    if (!link) { toast('Sin conexión con el anfitrión; reintentando…'); }
+    net.send({ t: 'act', a });
+  }
+}
+function commit(n) {
+  S = n; store.set('st:' + S.code, S);
+  if (role === 'host' && net) net.send({ t: 'state', s: S, now: Date.now() });
+  render();
+}
+
+/* ================================================================ red */
+/* Tres formas de conectar: navegador a navegador (PeerJS), dos pestañas del mismo
+   navegador (BroadcastChannel) y la sala en vivo de Claude cuando la página se abre ahí. */
+function onNet(msg) {
+  if (!msg || typeof msg !== 'object') return;
+  if (role === 'host') {
+    if (msg.t === 'hello' || msg.t === 'ping') {
+      if (msg.t === 'hello') { const n = reduce(S, { a: 'name', name: String(msg.name || '') }, 'guest', Date.now()); if (n) commit(n); else net.send({ t: 'state', s: S, now: Date.now() }); }
+    } else if (msg.t === 'act' && msg.a && typeof msg.a.a === 'string') {
+      const n = reduce(S, msg.a, 'guest', Date.now());
+      if (n) commit(n); else net.send({ t: 'state', s: S, now: Date.now() });
+    }
+  } else if (msg.t === 'state' && msg.s && msg.s.code === S.code) {
+    if (typeof msg.now === 'number') offset = msg.now - (msg.at || Date.now());
+    S = msg.s; store.set('st:' + S.code, S); render();
+  } else if (msg.t === 'ping' && typeof msg.now === 'number') offset = msg.now - Date.now();
+}
+function setLink(v, txt) { link = v; netTxt = txt; renderNet(); if (S) render(); }
+let netTxt = '';
+
+function makePeer(code) {
+  const P = window.Peer || (window.peerjs && window.peerjs.Peer);
+  if (!P) return null;
+  const ID = 'geekdex-v1-' + code;
+  const t = { kind: 'peer', conn: null, peer: null, dead: false, timers: [] };
+  const wire = c => {
+    t.conn = c;
+    c.on('open', () => { setLink(true, 'Conectados'); if (role === 'guest') c.send({ t: 'hello', name: me.name }); else c.send({ t: 'state', s: S, now: Date.now() }); });
+    c.on('data', onNet);
+    c.on('close', () => { if (t.conn === c) { t.conn = null; setLink(false, role === 'host' ? 'Esperando al rival' : 'Reconectando…'); if (role === 'guest' && !t.dead) setTimeout(dial, 2000); } });
+    c.on('error', () => {});
+  };
+  const dial = () => { if (t.dead || !t.peer || t.peer.destroyed) return; if (t.conn && t.conn.open) return; wire(t.peer.connect(ID, { reliable: true })); };
+  const boot = () => {
+    if (t.dead) return;
+    t.peer = role === 'host' ? new P(ID, { debug: 0 }) : new P({ debug: 0 });
+    t.peer.on('open', () => { if (role === 'host') setLink(false, 'Esperando al rival'); else { setLink(false, 'Buscando la sala…'); dial(); } });
+    t.peer.on('connection', c => { if (role !== 'host') return; if (t.conn && t.conn.open) t.conn.close(); wire(c); });
+    t.peer.on('disconnected', () => { if (!t.dead && !t.peer.destroyed) setTimeout(() => { try { t.peer.reconnect(); } catch {} }, 1500); });
+    t.peer.on('error', e => {
+      const ty = e && e.type;
+      if (ty === 'unavailable-id') { setLink(false, 'Recuperando la sala…'); t.peer.destroy(); setTimeout(boot, 3000); }
+      else if (ty === 'peer-unavailable') { setLink(false, 'El anfitrión no está conectado; reintentando…'); setTimeout(dial, 3000); }
+      else if (ty === 'browser-incompatible' || ty === 'webrtc') { setLink(false, 'Tu navegador no permite la conexión en línea'); }
+      else { setLink(false, 'Problema de red; reintentando…'); setTimeout(() => { if (!t.dead) { try { t.peer.destroy(); } catch {} boot(); } }, 4000); }
+    });
+  };
+  t.send = m => { if (t.conn && t.conn.open) try { t.conn.send(m); } catch {} };
+  t.close = () => { t.dead = true; t.timers.forEach(clearInterval); try { t.peer && t.peer.destroy(); } catch {} };
+  t.timers.push(setInterval(() => { if (t.conn && t.conn.open) t.send(role === 'host' ? { t: 'ping', now: Date.now() } : { t: 'ping' }); }, 2500));
+  boot();
+  return t;
+}
+
+function makeLocal(code) {
+  if (!('BroadcastChannel' in window)) return null;
+  const bc = new BroadcastChannel('geekdex-' + code), t = { kind: 'local' };
+  let last = 0;
+  bc.onmessage = e => { const m = e.data; if (!m || m.from === role) return; last = Date.now(); if (!link) setLink(true, 'Conectados (misma computadora)'); onNet(m); };
+  t.send = m => bc.postMessage({ ...m, from: role });
+  const hb = setInterval(() => { t.send(role === 'host' ? { t: 'ping', now: Date.now() } : { t: 'ping' }); if (link && Date.now() - last > 6000) setLink(false, 'Esperando al rival'); }, 2000);
+  t.close = () => { clearInterval(hb); bc.close(); };
+  setLink(false, role === 'host' ? 'Esperando al rival' : 'Buscando la sala…');
+  if (role === 'guest') t.send({ t: 'hello', name: me.name });
+  return t;
+}
+
+async function makeRoom(code) {
+  const cap = await window.claude.use('room');
+  if (!cap) return null;
+  let r; try { r = await cap.join('gdx-' + code.toLowerCase()); } catch { return null; }
+  const t = { kind: 'room' }, sid = newCode(); let seq = 0, acts = [], seenSeq = 0, lastSid = null, lastSt = null, lastName = null;
+  const base = { gd: 1, role, sid, name: me.name.slice(0, 20) };
+  r.presence(role === 'host' ? { ...base, st: S, now: Date.now() } : { ...base, seq: 0, acts: [] }).catch(() => {});
+  t.send = m => {
+    if (role === 'host' && m.t === 'state') r.presence({ st: m.s, now: m.now }).catch(() => {});
+    if (role === 'guest' && m.t === 'act') { acts.push({ q: ++seq, a: m.a }); acts = acts.slice(-6); r.presence({ seq, acts }).catch(() => {}); }
+    if (role === 'guest' && m.t === 'hello') r.presence({ name: String(m.name || '').slice(0, 20) }).catch(() => {});
+  };
+  t.close = () => r.leave().catch(() => {});
+  const onPeers = ch => {
+    const o = ch.peers.find(p => !p.sameTab && p.presence && p.presence.gd === 1 && p.presence.role === other(role));
+    if (!o) { if (link) setLink(false, role === 'host' ? 'Esperando al rival' : 'Buscando al anfitrión…'); return; }
+    if (!link) setLink(true, 'Conectados');
+    const pr = o.presence;
+    if (role === 'host') {
+      const list = Array.isArray(pr.acts) ? pr.acts : [];
+      if (pr.sid !== lastSid) { lastSid = pr.sid; seenSeq = list.reduce((m, x) => Math.max(m, (x && x.q) || 0), 0); lastName = null; }
+      if (pr.name !== lastName) { lastName = pr.name; onNet({ t: 'hello', name: pr.name }); }
+      (Array.isArray(pr.acts) ? pr.acts : []).forEach(x => { if (x && x.q > seenSeq) { seenSeq = x.q; onNet({ t: 'act', a: x.a }); } });
+    } else if (pr.st && pr.st !== lastSt) { lastSt = pr.st; onNet({ t: 'state', s: pr.st, now: pr.now, at: o.updatedAt }); }
+  };
+  r.onPeers(onPeers, () => setLink(false, 'Sala en vivo no disponible'));
+  setLink(false, role === 'host' ? 'Esperando al rival' : 'Buscando al anfitrión…');
+  return t;
+}
+
+async function connect() {
+  if (net) { try { net.close(); } catch {} net = null; }
+  link = false;
+  const code = S.code, mode = me.mode || 'auto';
+  if (mode === 'local') net = makeLocal(code);
+  else if (mode === 'auto') {
+    if (window.claude && typeof window.claude.use === 'function') { setLink(false, 'Conectando…'); net = await makeRoom(code).catch(() => null); }
+    else { await peerReady; net = makePeer(code); }
+  }
+  if (!net) { net = { kind: 'offline', send() {}, close() {} }; setLink(false, 'Sin conexión'); }
+  renderNet(); render();
+}
+const peerReady = new Promise(res => { if (window.Peer || window.peerjs) return res(); window.addEventListener('load', () => res()); setTimeout(res, 6000); });
+
+/* ================================================================ navegación y salas */
+function show(v) { document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v)); }
+function enter(code, r, name) {
+  role = r; me.room = code; me.role = r; if (name) me.name = name; store.set('me', me);
+  try { sessionStorage.setItem('gd-tab', JSON.stringify({ code, r })); } catch {}
+  const saved = store.get('st:' + code, null);
+  S = saved && saved.code === code ? saved : newState(code, r === 'host' ? me.name : '');
+  if (r === 'host') S.players.host.name = me.name || S.players.host.name;
+  if (r === 'guest') S.players.guest.name = me.name || S.players.guest.name;
+  try { history.replaceState(null, '', '#sala-' + code); } catch { location.hash = 'sala-' + code; }
+  connect(); render();
+}
+function leave() {
+  if (net) { try { net.close(); } catch {} net = null; }
+  if (S && role === 'host') store.set('st:' + S.code, S);
+  S = null; role = null; link = false; me.room = null; store.set('me', me);
+  try { sessionStorage.removeItem('gd-tab'); } catch {}
+  try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+  renderNet(); renderHome(); show('home');
+}
+
+/* ================================================================ render */
+function renderNet() {
+  const p = $('#netpill'); p.hidden = !S;
+  if (!S) return;
+  const d = $('#netdot'); d.className = 'dot ' + (link ? 'on' : net && net.kind === 'offline' ? '' : 'wait');
+  $('#nettxt').textContent = `Sala ${S.code} · ` + (net && net.kind === 'offline' ? 'Sin conexión' : netTxt || 'Conectando…');
+}
+function renderHome() {
+  $('#h-name').value = me.name || '';
+  const h = location.hash.match(/^#sala-([A-Z0-9]{5})$/i);
+  if (h) $('#h-code').value = h[1].toUpperCase();
+  $('#h-stats').innerHTML = `<div><b>${CH.length.toLocaleString('es')}</b><span class="mute small">personajes</span></div><div><b>${D.cats.length}</b><span class="mute small">categorías</span></div><div><b>${D.sagas.length}</b><span class="mute small">franquicias</span></div>`;
+  const last = me.room && store.get('st:' + me.room, null);
+  const rs = $('#h-resume');
+  if (last && me.role) {
+    rs.style.display = 'block';
+    rs.innerHTML = `<div class="row"><span>Tienes una sala abierta: <b class="disp" style="color:var(--acc);letter-spacing:2px">${esc(last.code)}</b> <span class="mute small">(${me.role === 'host' ? 'anfitrión' : 'invitado'})</span></span><span style="flex:1"></span><button class="btn-acc" id="h-back">Volver a la sala</button></div>`;
+    $('#h-back').onclick = () => enter(last.code, me.role);
+  } else rs.style.display = 'none';
+}
+function render() {
+  renderNet();
+  if (!S) return;
+  if (S.phase === 'lobby') { show('lobby'); renderLobby(); }
+  else if (S.phase === 'playing') { show('game'); renderGame(); }
+  else { show('results'); renderResults(); }
+}
+const offline = () => net && net.kind === 'offline';
+const canEditFilters = () => role === 'host' || offline();
+
+function renderLobby() {
+  $('#l-code').textContent = S.code;
+  const link = inviteLink();
+  $('#l-linkhint').textContent = link ? 'Pega el enlace en Discord; tu amigo solo tiene que abrirlo.' : 'Comparte el código; tu amigo lo escribe en «Unirse».';
+  $('#l-copylink').hidden = !link;
+  const st = r => r === role ? '<span class="dot on"></span>' : `<span class="dot ${link_() ? 'on' : offline() ? '' : 'wait'}"></span>`;
+  $('#l-players').innerHTML = ['host', 'guest'].map(r => `<div class="pl">${st(r)}<span>${esc(pname(S, r))}</span><span class="tag">${r === 'host' ? 'anfitrión' : 'invitado'}${r === role ? ' · tú' : ''}</span></div>`).join('');
+  const m = $('#l-mode');
+  if (offline()) m.innerHTML = 'Modo sin conexión: ambos deben usar el código <b>' + esc(S.code) + '</b> y los mismos filtros (comprueben que la huella coincida). Cada quien pulsa los botones en su pantalla.';
+  else if (link_()) m.textContent = role === 'host' ? 'Tu rival está conectado. Elige filtros y comienza cuando quieran.' : 'Conectado. El anfitrión elige los filtros y comienza la partida.';
+  else m.textContent = role === 'host' ? 'Esperando a que tu rival entre con el enlace o el código…' : 'Buscando la sala del anfitrión…';
+  const ed = canEditFilters();
+  $('#l-filters').classList.toggle('ro', !ed);
+  $('#l-fnote').textContent = ed ? (S.game ? `Partida ${S.game + 1}. Los personajes ya usados no se repiten.` : 'Limita de dónde salen los personajes.') : 'Solo el anfitrión cambia los filtros; aquí los ves en vivo.';
+  const f = S.filters;
+  const chip = (grp, i, label, n, on) => `<button class="chip" data-f="${grp}" data-i="${i}" aria-pressed="${on}">${esc(label)}${n != null ? `<span class="n">${n}</span>` : ''}</button>`;
+  $('#f-cats').innerHTML = D.cats.map((c, i) => chip('c', i, c, CAT_N[i], f.c.includes(i))).join('');
+  $('#f-types').innerHTML = D.types.map((t, i) => chip('t', i, t, null, f.t.includes(i))).join('');
+  $('#f-eras').innerHTML = D.eras.map((t, i) => chip('e', i, t, null, f.e.includes(i))).join('');
+  $('#f-sagas-sel').innerHTML = f.s.map(i => `<button class="chip" aria-pressed="true" data-f="s" data-i="${i}" title="Quitar">${esc(D.sagas[i])} ×</button>`).join('');
+  $('#f-x-sel').innerHTML = f.x.map(i => `<button class="chip x" data-f="x" data-i="${i}" title="Volver a incluir">${esc(CH[i].name)} ×</button>`).join('');
+  sagaSearch(); xSearch();
+  $('#f-tmode').value = S.tmode; $('#f-tmode').disabled = !ed;
+  const pool = poolOf(f);
+  $('#l-pool').textContent = pool.length;
+  $('#l-finger').textContent = '· huella ' + fingerprint(pool);
+  const sb = $('#l-start');
+  sb.hidden = !ed;
+  sb.disabled = pool.length < 2;
+  sb.textContent = S.game ? 'Siguiente partida' : 'Comenzar partida';
+}
+const link_ = () => link;
+function inviteLink() { if (window.claude) return ''; const u = location.href.split('#')[0]; return /^https?:/.test(u) ? u + '#sala-' + S.code : ''; }
+function sagaSearch() {
+  const q = norm($('#f-saga-q').value.trim()), box = $('#f-saga-res');
+  if (!q) { box.innerHTML = ''; return; }
+  const hits = D.sagas.map((s, i) => ({ s, i })).filter(o => norm(o.s).includes(q) && !S.filters.s.includes(o.i)).slice(0, 30);
+  box.innerHTML = hits.map(o => `<button data-f="s" data-i="${o.i}">${esc(o.s)}<small>${SAGA_N[o.i]}</small></button>`).join('') || '<span class="small mute">Sin resultados</span>';
+}
+function xSearch() {
+  const q = norm($('#f-x-q').value.trim()), box = $('#f-x-res');
+  if (q.length < 2) { box.innerHTML = ''; return; }
+  const hits = CH.filter(c => c.key.includes(q) && !S.filters.x.includes(c.i)).slice(0, 30);
+  box.innerHTML = hits.map(c => `<button data-f="x" data-i="${c.i}">${esc(c.name)}<small>${esc(c.fr)}</small></button>`).join('') || '<span class="small mute">Sin resultados</span>';
+}
+
+let reveal = false;
+function renderGame() {
+  const as = assign(S), mine = as && as[role], now = hostNow();
+  const myTurn = S.turn === role, act = S.turn, resp = other(S.turn);
+  const off = offline();
+  const tk = r => `<div class="clock ${S.timers[r].since ? 'run' : ''}" data-clock="${r}">${fmt(tval(S.timers[r], now))}</div>`;
+  const pcard = r => {
+    const sv = S.solved[r];
+    const status = sv ? `Adivinó en ${fmtShort(sv.ms)}` : r === act ? 'Adivinando' : 'Responde';
+    const ctl = S.tmode === 'manual' && !sv ? `<div class="tctl">${S.timers[r].since ? `<button data-act="timer" data-who="${r}" data-op="pause">Pausar</button>` : `<button data-act="timer" data-who="${r}" data-op="start">Iniciar</button>`}<button data-act="timer" data-who="${r}" data-op="reset">Reiniciar</button></div>` : '';
+    const dot = r === role ? 'on' : off ? '' : link ? 'on' : 'wait';
+    return `<div class="pc ${r === act ? 'active' : ''}"><div class="top2"><span class="dot ${dot}"></span><b>${esc(pname(S, r))}</b>${r === role ? '<span class="mute small">(tú)</span>' : ''}<span class="st">${status}</span></div>${tk(r)}${ctl}</div>`;
+  };
+  let headline, actions;
+  const offHint = off ? '<div class="banner small">Sin conexión: tu rival lleva su propia pantalla. Pulsen los mismos botones.</div>' : '';
+  if (S.paused) {
+    headline = `<div class="k">Partida en pausa</div><div class="big">Pausa</div>`;
+    actions = `<button class="btn-acc btn-big" data-act="resume">Continuar</button>`;
+  } else if (myTurn) {
+    headline = `<div class="k">Tu turno · ${esc(pname(S, resp))} responde</div><div class="big">Pregunta o intenta adivinar</div><div class="small mute">Haz una pregunta por voz o di un nombre. Si aciertas, tu rival lo marca.</div>`;
+    actions = `<button class="btn-red btn-big" data-act="pass">Pasar turno</button>` + (off ? `<button class="btn-acc" data-act="correct" data-who="${role}">Acerté</button>` : '');
+  } else {
+    headline = `<div class="k">Turno de ${esc(pname(S, act))} · tú respondes</div><div class="big">${esc(pname(S, act))} está adivinando</div><div class="small mute">Responde por voz. Si dice tu personaje, márcalo.</div>`;
+    actions = `<button class="btn-acc btn-big" data-act="correct" data-who="${act}">¡Adivinó mi personaje!</button><button class="btn-red" data-act="pass">Falló · pasar turno</button>`;
+  }
+  const ask = S.ask && S.winner ? `<div class="banner info">${esc(pname(S, S.winner))} adivinó primero. ¿Siguen hasta que ${esc(pname(S, other(S.winner)))} adivine?<div class="row" style="margin-top:8px"><button class="btn-acc" data-act="continue">Seguir jugando</button><button data-act="end">Terminar y ver resultados</button></div></div>` : '';
+  const sec = mine ? `<div class="secret"><span class="lbl">TU PERSONAJE SECRETO · solo tú lo ves</span>
+      <div class="nm ${reveal ? '' : 'hid'}" aria-hidden="${!reveal}">${reveal ? esc(mine.name) : 'Personaje oculto'}</div>
+      <div class="small ${reveal ? '' : 'hid'}">${reveal ? `${esc(mine.fr)} · ${esc(D.cats[mine.cat])} · ${mine.year}${mine.x.descripcion ? '<br>' + esc(mine.x.descripcion) : ''}` : 'Franquicia oculta'}</div>
+      <div class="row">${reveal ? `<button data-act="hide">Ocultar</button><a href="${esc(imgUrl(mine))}" target="_blank" rel="noopener">Ver imágenes</a><a href="${esc(wikiUrl(mine))}" target="_blank" rel="noopener">Wiki y lore</a>` : `<button data-act="show">Ver mi personaje</button>`}</div></div>` : '<div class="banner">No hay suficientes personajes con estos filtros.</div>';
+  $('#g-side').innerHTML = `
+    <div class="turnbox ${myTurn && !S.paused ? 'mine' : ''}">${headline}
+      <div class="meta"><div><b>${S.round}</b><span>Ronda</span></div><div><b>${S.turns}</b><span>Turnos</span></div><div><b data-clock="total">${fmt(now - S.startedAt).slice(0, 5)}</b><span>Duración</span></div></div>
+      ${ask}<div class="acts">${actions}</div>${offHint}</div>
+    ${sec}
+    <div class="players">${pcard(role)}${pcard(other(role))}</div>
+    <div class="row">${S.paused ? '' : '<button class="btn-ghost" data-act="pause">Pausar</button>'}<button class="btn-ghost" data-act="end">Terminar partida</button></div>
+    <details class="card" style="padding:12px 14px"><summary class="small mute">Registro de la partida</summary><div class="log">${S.log.map(l => `<div>${esc(l)}</div>`).join('')}</div></details>`;
+}
+function renderResults() {
+  const as = assign({ ...S, used: S.used.slice(0, -2) }) || {};
+  const pair = S.lastPair ? { host: CH[S.lastPair[0]], guest: CH[S.lastPair[1]] } : as;
+  const dur = S.endedAt - S.startedAt;
+  const card = r => {
+    const c = pair[r], sv = S.solved[r], w = S.winner === r;
+    return `<div class="card ${w ? 'win' : ''}"><span class="mute small">${esc(pname(S, r))}${r === role ? ' (tú)' : ''} tenía a</span>
+      <h2>${c ? esc(c.name) : '—'}</h2><span class="mute small">${c ? esc(c.fr) + ' · ' + c.year : ''}</span>
+      ${c ? `<div class="row small"><a href="${esc(imgUrl(c))}" target="_blank" rel="noopener">Ver imágenes</a><a href="${esc(wikiUrl(c))}" target="_blank" rel="noopener">Wiki y lore</a></div>` : ''}
+      <dl class="kv"><dt>Resultado</dt><dd>${sv ? (w ? 'Adivinó primero' : 'Adivinó') : 'No adivinó'}</dd>
+      <dt>Tiempo efectivo</dt><dd>${fmt(S.timers[r].acc)}</dd>
+      <dt>Adivinó en el turno</dt><dd>${sv ? sv.turn : '—'}</dd></dl></div>`;
+  };
+  const head = S.winner ? `¡${esc(pname(S, S.winner))} adivinó primero!` : 'Partida terminada sin aciertos';
+  const diff = S.solved.host && S.solved.guest ? `<p class="mute">Diferencia de tiempo: ${fmt(Math.abs(S.solved.host.ms - S.solved.guest.ms))}</p>` : '';
+  $('#r-body').innerHTML = `<h1>${head}</h1>
+    <div class="res">${card('host')}${card('guest')}</div>${diff}
+    <div class="card"><dl class="kv"><dt>Duración total</dt><dd>${fmt(dur)}</dd><dt>Tiempo en pausa</dt><dd>${fmt(S.pauseTotal)}</dd><dt>Turnos jugados</dt><dd>${S.turns}</dd><dt>Rondas</dt><dd>${S.round}</dd></dl></div>
+    <div class="row" style="margin-top:18px">${canEditFilters() ? '<button class="btn-red btn-big" data-act="next">Nueva partida</button>' : '<span class="mute">Esperando a que el anfitrión inicie una nueva partida…</span>'}<button class="btn-ghost" id="r-leave">Salir de la sala</button></div>`;
+  $('#r-leave').onclick = () => leave();
+}
+/* relojes en vivo */
+function tick() {
+  if (S && S.phase === 'playing') {
+    const now = hostNow();
+    document.querySelectorAll('[data-clock]').forEach(el => {
+      const k = el.dataset.clock;
+      el.textContent = k === 'total' ? fmt((S.paused ? S.pausedAt : now) - S.startedAt).slice(0, 5) : fmt(tval(S.timers[k], now));
+    });
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+/* ================================================================ eventos */
+const CONFIRM = { end: ['¿Terminar la partida?', 'Se revelarán ambos personajes.'] };
+function ask(title, text, fn) { $('#c-title').textContent = title; $('#c-text').textContent = text; $('#c-ok').onclick = () => { $('#dlg-confirm').close(); fn(); }; $('#dlg-confirm').showModal(); }
+document.addEventListener('click', e => {
+  const o = e.target.closest('[data-open]'); if (o) { if (o.dataset.open === 'dlg-set') { $('#s-name').value = me.name || ''; $('#s-mode').value = me.mode || 'auto'; } $('#' + o.dataset.open).showModal(); return; }
+  const c = e.target.closest('[data-close]'); if (c) { c.closest('dialog').close(); return; }
+  const g = e.target.closest('[data-go]'); if (g) { if (S) ask('¿Salir al inicio?', 'Podrás volver a la sala desde la pantalla inicial.', leave); return; }
+  const f = e.target.closest('[data-f]');
+  if (f && S && canEditFilters()) {
+    const k = f.dataset.f, i = +f.dataset.i, nf = structuredClone(S.filters);
+    nf[k] = nf[k].includes(i) ? nf[k].filter(x => x !== i) : nf[k].concat(i);
+    if (k === 's') $('#f-saga-q').value = ''; if (k === 'x' && !S.filters.x.includes(i)) $('#f-x-q').value = '';
+    dispatch({ a: 'filters', f: nf }); return;
+  }
+  const a = e.target.closest('[data-act]'); if (!a || !S) return;
+  const act = a.dataset.act;
+  if (act === 'show' || act === 'hide') { reveal = act === 'show'; renderGame(); return; }
+  const payload = { a: act }; if (a.dataset.who) payload.who = a.dataset.who; if (a.dataset.op) payload.op = a.dataset.op;
+  if (CONFIRM[act]) ask(...CONFIRM[act], () => dispatch(payload)); else dispatch(payload);
+});
+$('#f-saga-q').addEventListener('input', sagaSearch);
+$('#f-x-q').addEventListener('input', xSearch);
+$('#f-tmode').addEventListener('change', e => dispatch({ a: 'tmode', m: e.target.value }));
+$('#l-start').onclick = () => { reveal = false; dispatch({ a: 'start' }); };
+$('#l-leave').onclick = () => ask('¿Salir de la sala?', 'Podrás volver desde la pantalla inicial mientras no crees otra.', leave);
+async function copyText(t, ok) { try { await navigator.clipboard.writeText(t); toast(ok); } catch { toast('No se pudo copiar; selecciónalo a mano: ' + t); } }
+$('#l-copylink').onclick = () => copyText(inviteLink(), 'Enlace copiado. Pégalo en Discord.');
+$('#l-copycode').onclick = () => copyText(S.code, 'Código copiado.');
+const askName = () => { const n = $('#h-name').value.trim(); if (!n) { toast('Escribe tu nombre primero.'); $('#h-name').focus(); return null; } return n; };
+$('#h-create').onclick = () => { const n = askName(); if (n) { const code = newCode(); store.del('st:' + code); enter(code, 'host', n); } };
+$('#h-join').onclick = () => { const code = cleanCode($('#h-code').value); if (code.length !== 5) { toast('El código tiene 5 caracteres.'); return; } const n = askName(); if (n) { store.del('st:' + code); enter(code, 'guest', n); } };
+$('#h-code').addEventListener('keydown', e => { if (e.key === 'Enter') $('#h-join').click(); });
+$('#s-save').onclick = () => {
+  const n = $('#s-name').value.trim().slice(0, 20), m = $('#s-mode').value, changed = m !== me.mode;
+  me.name = n || me.name; me.mode = m; store.set('me', me);
+  if (S) { dispatch({ a: 'name', name: me.name }); if (role === 'guest' && net) net.send({ t: 'hello', name: me.name }); if (changed) connect(); }
+  renderHome(); toast('Ajustes guardados.');
+};
+
+/* ================================================================ lienzo */
+const cv = $('#cv'), ctx = cv.getContext('2d', { willReadFrequently: true });
+const W = cv.width, H = cv.height;
+const PAPER = '#ffffff';
+const PALETTE = ['#1b1c20', '#ffffff', '#d63a3f', '#ff8a3d', '#ffd23f', '#58c15a', '#2ec4b6', '#2f6fdf', '#7a4bd1', '#e85aa8', '#8b5a2b', '#9aa0a6'];
+const tool = { brush: 'pen', color: '#1b1c20', size: 6, int: 55 };
+const undo = [], redo = [];
+ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
+$('#t-colors').innerHTML = PALETTE.map(c => `<button class="sw" data-color="${c}" style="background:${c}" aria-label="Color ${c}" aria-pressed="${c === tool.color}"></button>`).join('');
+const NOISE = new Uint8Array(128 * 128); for (let i = 0; i < NOISE.length; i++) NOISE[i] = Math.random() * 255;
+function setBrush(b) { tool.brush = b; document.querySelectorAll('[data-brush]').forEach(x => x.setAttribute('aria-pressed', x.dataset.brush === b)); $('#t-intl').style.visibility = b === 'spray' || b === 'crayon' ? 'visible' : 'hidden'; }
+function setColor(c) { tool.color = c; $('#t-color').value = c; document.querySelectorAll('.sw').forEach(x => x.setAttribute('aria-pressed', x.dataset.color === c)); if (tool.brush === 'eraser') setBrush('pen'); }
+setBrush('pen');
+$('#t-brush').addEventListener('click', e => { const b = e.target.closest('[data-brush]'); if (b) setBrush(b.dataset.brush); });
+$('#t-colors').addEventListener('click', e => { const b = e.target.closest('[data-color]'); if (b) setColor(b.dataset.color); });
+$('#t-color').addEventListener('input', e => setColor(e.target.value));
+$('#t-size').addEventListener('input', e => { tool.size = +e.target.value; $('#t-sizev').textContent = tool.size; });
+$('#t-int').addEventListener('input', e => tool.int = +e.target.value);
+const snap = () => ctx.getImageData(0, 0, W, H);
+function pushUndo() { undo.push(snap()); if (undo.length > 40) undo.shift(); redo.length = 0; }
+function doUndo() { if (!undo.length) return; redo.push(snap()); ctx.putImageData(undo.pop(), 0, 0); }
+function doRedo() { if (!redo.length) return; undo.push(snap()); ctx.putImageData(redo.pop(), 0, 0); }
+$('#t-undo').onclick = doUndo; $('#t-redo').onclick = doRedo;
+$('#t-clear').onclick = () => { pushUndo(); ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H); };
+
+let drawing = null, sprayT = null;
+const pt = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height, p: e.pointerType === 'mouse' || !e.pressure ? 0.6 : e.pressure }; };
+function spray(p) {
+  const r = tool.size * 1.6 + 4, n = Math.round(6 + tool.int * 0.5 * (r / 20));
+  ctx.fillStyle = tool.color;
+  for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, d = r * Math.sqrt(Math.random()) * (0.6 + Math.random() * 0.4); ctx.globalAlpha = 0.35 + Math.random() * 0.55; const s = Math.random() < 0.85 ? 1.3 : 2.4; ctx.fillRect(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, s, s); }
+  ctx.globalAlpha = 1;
+}
+function crayonDab(x, y, pr) {
+  const r = tool.size / 2 + 1.5, cover = 0.25 + (tool.int / 100) * 0.6 * (0.6 + pr * 0.7);
+  ctx.fillStyle = tool.color;
+  const n = Math.ceil(r * r * 0.9);
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, d = r * Math.sqrt(Math.random()), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d;
+    const tooth = NOISE[((px | 0) & 127) + (((py | 0) & 127) << 7)] / 255;
+    if (tooth > 1 - cover) { ctx.globalAlpha = 0.45 + Math.random() * 0.45; ctx.fillRect(px, py, 1.6, 1.6); }
+  }
+  ctx.globalAlpha = 1;
+}
+function segment(a, b) {
+  if (tool.brush === 'pen' || tool.brush === 'eraser') {
+    const w = tool.brush === 'eraser' ? tool.size * 2.5 : tool.size * (0.5 + b.p);
+    ctx.strokeStyle = tool.brush === 'eraser' ? PAPER : tool.color; ctx.lineWidth = Math.max(1, w); ctx.lineCap = ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  } else if (tool.brush === 'crayon') {
+    const d = Math.hypot(b.x - a.x, b.y - a.y), steps = Math.max(1, Math.ceil(d / Math.max(1.5, tool.size / 4)));
+    for (let i = 1; i <= steps; i++) crayonDab(a.x + (b.x - a.x) * i / steps, a.y + (b.y - a.y) * i / steps, b.p);
+  } else {
+    const d = Math.hypot(b.x - a.x, b.y - a.y), steps = Math.max(1, Math.ceil(d / (tool.size + 4)));
+    for (let i = 1; i <= steps; i++) spray({ x: a.x + (b.x - a.x) * i / steps, y: a.y + (b.y - a.y) * i / steps });
+  }
+}
+cv.addEventListener('pointerdown', e => {
+  if (e.button !== 0 && e.pointerType === 'mouse') return;
+  cv.setPointerCapture(e.pointerId); pushUndo();
+  const p = pt(e); drawing = p; segment({ ...p, x: p.x - 0.01 }, p);
+  if (tool.brush === 'spray') sprayT = setInterval(() => drawing && spray(drawing), 30);
+});
+cv.addEventListener('pointermove', e => { if (!drawing) return; const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; for (const ev of (evs.length ? evs : [e])) { const p = pt(ev); segment(drawing, p); drawing = p; } });
+const endDraw = () => { drawing = null; clearInterval(sprayT); };
+cv.addEventListener('pointerup', endDraw); cv.addEventListener('pointercancel', endDraw); cv.addEventListener('lostpointercapture', endDraw);
+const toBlob = () => new Promise(res => cv.toBlob(res, 'image/png'));
+let downloads = null;
+if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then(d => downloads = d).catch(() => {});
+$('#t-dl').onclick = async () => {
+  const blob = await toBlob(), name = `geekdex-dibujo-${Date.now()}.png`;
+  if (downloads) { try { await downloads.save({ filename: name, data: blob }); toast('Dibujo guardado.'); } catch { toast('No se pudo descargar aquí; usa Copiar dibujo.'); } return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Descargando PNG…');
+};
+$('#t-copy').onclick = async () => {
+  try {
+    if (!window.ClipboardItem || !navigator.clipboard?.write) throw 0;
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': toBlob() })]);
+    toast('Dibujo copiado. En Discord pulsa Ctrl+V.');
+  } catch { toast('Tu navegador no deja copiar imágenes aquí. Usa «Descargar PNG».'); }
+};
+document.addEventListener('keydown', e => {
+  if (!$('#v-game').classList.contains('on') || e.target.matches('input,select,textarea')) return;
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); e.shiftKey ? doRedo() : doUndo(); }
+  else if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); doRedo(); }
+  else if (!e.ctrlKey && !e.metaKey && !e.altKey) ({ b: 'pen', s: 'spray', c: 'crayon', e: 'eraser' })[k] && setBrush(({ b: 'pen', s: 'spray', c: 'crayon', e: 'eraser' })[k]);
+});
+
+/* ================================================================ arranque */
+renderHome();
+const hm = location.hash.match(/^#sala-([A-Z0-9]{5})$/i);
+let tab = null; try { tab = JSON.parse(sessionStorage.getItem('gd-tab') || 'null'); } catch {}
+if (hm && tab && tab.code === hm[1].toUpperCase()) enter(tab.code, tab.r);
+window.__gd = { get S() { return S; }, get role() { return role; }, get link() { return link; }, assign, poolOf, CH };
+}
+</script>
+</body>
+</html>
